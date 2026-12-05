@@ -46,7 +46,7 @@ internal static class SelfLog
             lock (s_lock)
             {
                 System.IO.Directory.CreateDirectory(directory);
-                File.AppendAllText(path, line + Environment.NewLine);
+                SharedFile.Append(path, line + Environment.NewLine);
             }
         }
         catch (Exception ex)

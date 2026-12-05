@@ -1,0 +1,201 @@
+using System.Text.Json;
+using Ostrakon.Tests.Helpers;
+
+namespace Ostrakon.Tests;
+
+public class FileTargetTests
+{
+    private static readonly DateTimeOffset Day1 = TestData.LocalNoon(2026, 12, 5);
+    private static readonly DateTimeOffset Day2 = TestData.LocalNoon(2026, 12, 6);
+
+    private static async Task WriteAsync(FileTarget target, params LogEntry[] entries)
+    {
+        await target.InitializeAsync(CancellationToken.None);
+        await target.WriteAsync(entries, CancellationToken.None);
+        await target.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Writes_one_json_object_per_line_in_a_daily_file()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app" });
+
+        await WriteAsync(target, TestData.Entry("first", timestamp: Day1), TestData.Entry("second", timestamp: Day1));
+
+        Assert.Equal(["app-20261205.jsonl"], temp.Files());
+        var lines = File.ReadAllLines(temp.Combine("app-20261205.jsonl"));
+        Assert.Equal(["first", "second"], lines.Select(l => JsonDocument.Parse(l).RootElement.GetProperty("message").GetString()));
+    }
+
+    [Fact]
+    public async Task Files_have_no_byte_order_mark()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app" });
+
+        await WriteAsync(target, TestData.Entry("è", timestamp: Day1));
+
+        var bytes = await File.ReadAllBytesAsync(temp.Combine("app-20261205.jsonl"));
+        Assert.Equal((byte)'{', bytes[0]);
+    }
+
+    [Fact]
+    public async Task Plain_text_files_use_the_log_extension()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", Formatter = OstrakonFormatters.PlainText });
+
+        await WriteAsync(target, TestData.Entry("readable", timestamp: Day1));
+
+        Assert.Equal(["app-20261205.log"], temp.Files());
+        Assert.EndsWith(": readable", File.ReadAllLines(temp.Combine("app-20261205.log")).Single());
+    }
+
+    [Theory]
+    [InlineData("txt")]
+    [InlineData(".txt")]
+    public async Task The_extension_can_be_chosen(string extension)
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", FileExtension = extension });
+
+        await WriteAsync(target, TestData.Entry(timestamp: Day1));
+
+        Assert.Equal(["app-20261205.txt"], temp.Files());
+    }
+
+    [Fact]
+    public async Task A_new_day_starts_a_new_file_and_late_entries_stay_in_the_current_one()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", RetainDays = 0 });
+
+        await WriteAsync(
+            target,
+            TestData.Entry("day 1", timestamp: Day1),
+            TestData.Entry("day 2", timestamp: Day2),
+            TestData.Entry("late day 1", timestamp: Day1));
+
+        Assert.Equal(["app-20261205.jsonl", "app-20261206.jsonl"], temp.Files());
+        Assert.Single(File.ReadAllLines(temp.Combine("app-20261205.jsonl")));
+        Assert.Equal(2, File.ReadAllLines(temp.Combine("app-20261206.jsonl")).Length);
+    }
+
+    [Fact]
+    public async Task Rolls_to_a_new_file_at_the_size_limit()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", MaxFileSizeBytes = 400 });
+        var entries = Enumerable.Range(0, 10).Select(i => TestData.Entry($"entry {i} {new string('x', 60)}", timestamp: Day1)).ToArray();
+
+        await WriteAsync(target, entries);
+
+        var files = temp.Files();
+        Assert.True(files.Length > 1);
+        Assert.Equal("app-20261205.jsonl", files[0]);
+        Assert.Equal("app-20261205_001.jsonl", files[1]);
+        Assert.All(files, f => Assert.True(new FileInfo(temp.Combine(f)).Length <= 400));
+        Assert.Equal(10, files.Sum(f => File.ReadAllLines(temp.Combine(f)).Length));
+    }
+
+    [Fact]
+    public async Task An_entry_larger_than_the_limit_is_still_written()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", MaxFileSizeBytes = 50 });
+
+        await WriteAsync(target, TestData.Entry(new string('x', 200), timestamp: Day1));
+
+        Assert.Single(File.ReadAllLines(temp.Combine(Assert.Single(temp.Files()))));
+    }
+
+    [Fact]
+    public async Task After_a_restart_appends_to_the_file_of_the_day()
+    {
+        using var temp = new TempDirectory();
+        var options = new FileTargetOptions { Path = temp.Path, FileName = "app" };
+
+        await WriteAsync(new FileTarget(options), TestData.Entry("before restart", timestamp: Day1));
+        await WriteAsync(new FileTarget(options), TestData.Entry("after restart", timestamp: Day1));
+
+        Assert.Equal(2, File.ReadAllLines(temp.Combine(Assert.Single(temp.Files()))).Length);
+    }
+
+    [Fact]
+    public async Task After_a_restart_skips_files_that_are_already_full()
+    {
+        using var temp = new TempDirectory();
+        await File.WriteAllTextAsync(temp.Combine("app-20261205.jsonl"), new string('x', 500));
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", MaxFileSizeBytes = 500 });
+
+        await WriteAsync(target, TestData.Entry("new", timestamp: Day1));
+
+        Assert.Equal(["app-20261205.jsonl", "app-20261205_001.jsonl"], temp.Files());
+        Assert.Contains("new", File.ReadAllText(temp.Combine("app-20261205_001.jsonl")));
+    }
+
+    [Fact]
+    public async Task Deletes_only_its_own_files_older_than_the_retention()
+    {
+        using var temp = new TempDirectory();
+        var old = DateTime.Now.AddDays(-10);
+        foreach (var name in new[] { "app-20200101.jsonl", "other-20200101.jsonl", "app-20200101.log" })
+        {
+            await File.WriteAllTextAsync(temp.Combine(name), "{}");
+            File.SetLastWriteTime(temp.Combine(name), old);
+        }
+
+        await File.WriteAllTextAsync(temp.Combine("app-recent.jsonl"), "{}");
+
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", RetainDays = 7 });
+        await target.InitializeAsync(CancellationToken.None);
+        await target.DisposeAsync();
+
+        Assert.Equal(["app-20200101.log", "app-recent.jsonl", "other-20200101.jsonl"], temp.Files());
+    }
+
+    [Fact]
+    public async Task Files_can_be_read_while_the_target_writes()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app" });
+        await target.InitializeAsync(CancellationToken.None);
+        await target.WriteAsync([TestData.Entry("visible", timestamp: Day1)], CancellationToken.None);
+
+        using (var reader = new StreamReader(new FileStream(
+            temp.Combine("app-20261205.jsonl"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
+        {
+            Assert.Contains("visible", await reader.ReadToEndAsync());
+        }
+
+        await target.DisposeAsync();
+    }
+
+    [Fact]
+    public void Relative_paths_are_resolved_against_the_application_folder()
+    {
+        var target = new FileTarget(new FileTargetOptions { Path = "logs" });
+
+        Assert.Equal(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "logs")), target.Directory);
+    }
+
+    [Fact]
+    public async Task ToFile_writes_through_the_pipeline()
+    {
+        using var temp = new TempDirectory();
+        var folder = temp.Combine("files");
+
+        await using (var logging = TestLogging.Create(temp, o => o.ToFile(f =>
+        {
+            f.Path = folder;
+            f.FileName = "pipeline";
+        })))
+        {
+            logging.CreateLogger().LogInformation("Through the pipeline");
+        }
+
+        var file = Assert.Single(Directory.GetFiles(folder, "pipeline-*.jsonl"));
+        Assert.Contains("Through the pipeline", await File.ReadAllTextAsync(file));
+    }
+}

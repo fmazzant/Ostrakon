@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 
 namespace Mafesoft.Logging.Ostrakon.Pipeline;
 
@@ -9,7 +8,6 @@ namespace Mafesoft.Logging.Ostrakon.Pipeline;
 /// </summary>
 internal sealed class FallbackWriter(string directory)
 {
-    private static readonly UTF8Encoding s_utf8 = new(encoderShouldEmitUTF8Identifier: false);
     private readonly Lock _lock = new();
 
     public string Directory { get; } = directory;
@@ -36,7 +34,7 @@ internal sealed class FallbackWriter(string directory)
             lock (_lock)
             {
                 System.IO.Directory.CreateDirectory(Directory);
-                File.AppendAllText(path, text.ToString(), s_utf8);
+                SharedFile.Append(path, text.ToString());
             }
         }
         catch (Exception ex)
