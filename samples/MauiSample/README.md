@@ -20,7 +20,7 @@ The page has buttons that write Information, Warning (with a scope) and Error (w
 - **A writable folder.** On Android and iOS the application folder is read-only, so the files and the fallback go to `FileSystem.AppDataDirectory`.
 - **A flush when the app goes to the background.** iOS and Android can suspend or kill the app without warning. `App.xaml.cs` flushes when the window is stopped or destroyed.
 
-From version 0.5, the `Mafesoft.Logging.Ostrakon.Maui` package does both in `UseMauiDefaults()`, adds an offline buffer and device properties, and the app can ship its logs to a server with `ToHttp(...)` instead of keeping them on the device:
+From version 1.4.0, the `Mafesoft.Logging.Ostrakon.Maui` package does both in `UseMauiDefaults()`, adds an offline buffer and device properties, and the app can ship its logs to a server with `ToHttp(...)` instead of keeping them on the device:
 
 ```csharp
 builder.Logging.AddOstrakon(o => o
