@@ -1,0 +1,161 @@
+name: NuGet
+
+# Publishes the Mafesoft.Logging.Ostrakon* packages (one version for all of them):
+# - when a version tag is pushed:
+#     git tag v1.0.0 && git push origin v1.0.0
+#   the tag must match <Version> in Directory.Build.props;
+# - manually, from GitHub: Actions > NuGet > Run workflow, on a branch (not on a tag):
+#   - "version" empty: publishes the <Version> of the selected branch;
+#   - "version" filled in (e.g. 1.0.0 or 1.1.0-beta.1): publishes with that version, overriding <Version>.
+#   CLI: gh workflow run nuget.yml --ref main -f version=1.0.0
+# Every project under src/ is packed; the placeholders of the planned packages have IsPackable=false and are skipped.
+# A tag push also creates the GitHub Release of the tag, with the notes of the matching
+# "## [x.y.z]" section of CHANGELOG.md (the manual run publishes only the packages and does not check CHANGELOG.md).
+# The tests run before the packages are built and published. Merging into main does NOT publish anything.
+#
+# Authentication: NuGet Trusted Publishing (https://learn.microsoft.com/nuget/nuget-org/trusted-publishing),
+# no long-lived API key. The NuGet/login step exchanges the GitHub OIDC token for a temporary API key (valid 1 hour).
+# Requires:
+# - on nuget.org (Account > Trusted Publishing) a policy with repository owner "fmazzant", repository "Ostrakon",
+#   workflow file "nuget.yml" (renaming this file breaks publishing) and environment "production"
+#   (it must match the "environment" of the publish job below);
+# - the GitHub environment "production" with the secret NUGET_USER: the nuget.org username (not the email)
+#   of the user who created the policy.
+# If the login fails with "No matching trust policy owned by user '***' was found", the policy does not match
+# this run (owner, repository, workflow file or environment) or NUGET_USER is not the policy creator.
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (e.g. 1.0.0 or 1.1.0-beta.1). Empty = the <Version> in Directory.Build.props.'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: write # needed to create the GitHub Release
+  id-token: write # needed by NuGet/login (Trusted Publishing)
+
+jobs:
+  publish:
+
+    runs-on: ubuntu-latest
+    # Must match the Environment of the NuGet Trusted Publishing policy
+    environment: production
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+
+    # The overriding version goes in PACKAGE_VERSION, never in VERSION: MSBuild reads the environment variables
+    # as properties, so a VERSION variable would silently change the package version.
+    - name: Check the version
+      id: version
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+      run: |
+        # Tag push: the expected version comes from the tag (v1.0.0 -> 1.0.0), <Version> must match it.
+        # Manual run with the version input: that version overrides <Version> in build and pack.
+        # Manual run without it: the <Version> of the branch.
+        INPUT_VERSION="${INPUT_VERSION// /}"
+        INPUT_VERSION="${INPUT_VERSION#v}"
+        PROJECT_VERSION="$(dotnet msbuild src/Ostrakon/Ostrakon.csproj -getProperty:Version)"
+        echo "<Version>: $PROJECT_VERSION"
+        if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+          if [ -n "$INPUT_VERSION" ]; then
+            echo "::error::The version input is for manual runs on a branch, this run is on the tag $GITHUB_REF_NAME"
+            exit 1
+          fi
+          EXPECTED_VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$EXPECTED_VERSION" != "$PROJECT_VERSION" ]; then
+            echo "::error::Directory.Build.props has version $PROJECT_VERSION, expected $EXPECTED_VERSION (tag $GITHUB_REF_NAME)"
+            exit 1
+          fi
+        elif [ -n "$INPUT_VERSION" ]; then
+          if [[ ! "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$INPUT_VERSION' is not a valid version (expected 1.0.0 or 1.1.0-beta.1)"
+            exit 1
+          fi
+          echo "publishing version $INPUT_VERSION (version input, overrides <Version>)"
+          echo "PACKAGE_VERSION=$INPUT_VERSION" >> "$GITHUB_ENV"
+          EXPECTED_VERSION="$INPUT_VERSION"
+        else
+          EXPECTED_VERSION="$PROJECT_VERSION"
+        fi
+        echo "version=$EXPECTED_VERSION" >> "$GITHUB_OUTPUT"
+        echo "### Version $EXPECTED_VERSION ($GITHUB_REF_TYPE $GITHUB_REF_NAME)" >> "$GITHUB_STEP_SUMMARY"
+
+    # Never blocks the publish: the date of the heading is not checked ("## [1.0.0] - Unreleased" is fine),
+    # and a missing or empty section only gives a warning and a release with a link to CHANGELOG.md.
+    - name: Extract the release notes from CHANGELOG.md
+      if: github.ref_type == 'tag'
+      env:
+        RELEASE_VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        # Keep a Changelog headings: "## [1.0.0] - 2026-12-01", "## [1.0.0] - Unreleased", "## 1.0.0", ...
+        HEADING="$(grep -E "^## \[?${RELEASE_VERSION//./\\.}\]?( |$)" CHANGELOG.md | head -n 1 | tr -d '\r')"
+        NOTES="$RUNNER_TEMP/release-notes.md"
+        : > "$NOTES"
+        if [ -n "$HEADING" ]; then
+          # Prints the lines between the heading and the next "## " heading.
+          awk -v heading="$HEADING" '
+            { sub(/\r$/, "") }
+            $0 == heading { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$NOTES"
+        fi
+        if ! grep -q '[^[:space:]]' "$NOTES"; then
+          echo "::warning::CHANGELOG.md has no notes for $RELEASE_VERSION: the release links to CHANGELOG.md"
+          echo "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md)." > "$NOTES"
+        fi
+
+    # Only the library and its tests: the MAUI sample in the solution needs the MAUI workload.
+    - name: Test
+      run: dotnet test -c Release ${PACKAGE_VERSION:+"-p:Version=$PACKAGE_VERSION"} tests/Ostrakon.Tests/Ostrakon.Tests.csproj
+
+    - name: Package
+      run: |
+        for PROJECT in src/*/*.csproj; do
+          dotnet pack -c Release ${PACKAGE_VERSION:+"-p:Version=$PACKAGE_VERSION"} -o ./artifacts "$PROJECT"
+        done
+        shopt -s nullglob
+        packages=(./artifacts/*.nupkg)
+        if [ ${#packages[@]} -eq 0 ]; then echo "::error::No .nupkg found in artifacts/"; exit 1; fi
+        ls -la ./artifacts
+
+    # Right before the push: the temporary API key expires after 1 hour.
+    - name: NuGet login (Trusted Publishing)
+      id: nuget-login
+      uses: NuGet/login@v1
+      with:
+        user: ${{ secrets.NUGET_USER }}
+
+    # --skip-duplicate: a version already on nuget.org is not an error, the push is skipped and the run goes on
+    # (also for the .snupkg symbol packages, pushed together with the .nupkg).
+    - name: Publish on NuGet
+      run: dotnet nuget push ./artifacts/*.nupkg --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+    # If the release already exists (e.g. created from the GitHub UI, which also creates the tag and starts
+    # this run), its title and notes are kept and only the packages are attached (replacing same-name assets).
+    - name: Create the GitHub Release
+      if: github.ref_type == 'tag'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+          echo "The release $GITHUB_REF_NAME already exists: attaching the packages"
+          gh release upload "$GITHUB_REF_NAME" ./artifacts/*.nupkg ./artifacts/*.snupkg --clobber
+        else
+          gh release create "$GITHUB_REF_NAME" ./artifacts/*.nupkg ./artifacts/*.snupkg \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --verify-tag
+        fi

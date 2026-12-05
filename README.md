@@ -164,7 +164,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The [Publish](.github/workflows/publish.yml) workflow runs the tests, packs every package under `src/` (placeholders are skipped), pushes them to nuget.org and creates the GitHub release. It needs the `NUGET_API_KEY` repository secret.
+The [NuGet](.github/workflows/nuget.yml) workflow runs the tests, packs every package under `src/` (placeholders are skipped), publishes them on nuget.org with [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) and creates the GitHub release with the notes of [CHANGELOG.md](CHANGELOG.md). It can also be run by hand from Actions, optionally with a version. Setup is described at the top of the workflow file.
 
 ## Roadmap
 
