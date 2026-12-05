@@ -33,4 +33,4 @@ The code of each lesson is in [`samples/Ostrakon.Tutorial/Lessons`](../../sample
 
 Every chapter shows the exact output of its lesson, in the first `text` block after its heading "Run it". The tests in [`tests/Ostrakon.Tutorial.Tests`](../../tests/Ostrakon.Tutorial.Tests) run each lesson and read that block from the chapter itself: if the output differs, the test fails. So the tutorial always matches the code, and a change that would make it wrong cannot go unnoticed.
 
-Status: version 1.0.0, the core package and the OpenTelemetry target, is covered by chapters 1 to 11. The tutorial grows with the code: every activity of the [work plan](../ROADMAP.md) that adds a feature adds or extends a chapter.
+Status: version 1.0.0, the core package and the OpenTelemetry target, is covered by chapters 1 to 11. The tutorial grows with the code: every change that adds a feature adds or extends a chapter ([CONTRIBUTING.md](../../CONTRIBUTING.md)).

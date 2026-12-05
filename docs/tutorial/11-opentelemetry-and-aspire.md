@@ -96,4 +96,4 @@ The collector refused 2 requests
 - Properties become attributes; `TraceId` and `SpanId` link each log to its trace.
 - A failed export is retried, then saved in the fallback file, as for every target.
 
-This is the last chapter for version 1.0.0. The next ones arrive with the next packages: the HTTP target and MAUI (1.1.0), Azure Table and Cosmos DB (1.2.0), the relational databases (1.3.0). See the [work plan](../ROADMAP.md).
+This is the last chapter for version 1.0.0. The next ones arrive with the next packages: the HTTP target and MAUI (1.1.0), Azure Table and Cosmos DB (1.2.0), the relational databases (1.3.0). See the [issues](https://github.com/fmazzant/Ostrakon/issues).

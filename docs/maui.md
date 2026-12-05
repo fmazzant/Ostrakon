@@ -1,6 +1,6 @@
 # .NET MAUI
 
-Reference · [Design document](DESIGN.md#client-applications-planned-110) · Sample: [`samples/MauiSample`](../samples/MauiSample) · Work plan: [1.1.0](ROADMAP.md#110-http-and-maui)
+Reference · [Design document](DESIGN.md#client-applications-planned-110) · Sample: [`samples/MauiSample`](../samples/MauiSample)
 
 MAUI uses the same `Microsoft.Extensions.Logging`, so Ostrakon is set up in `MauiProgram.cs` just like in a server app. The scenario is different: logs are produced on scattered devices and often need to be collected on a central server.
 

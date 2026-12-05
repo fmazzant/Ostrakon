@@ -5,7 +5,7 @@ name: CI
 # - on Linux, with the code coverage (summary in the job, report in the artifacts);
 # - on Windows.
 # samples/MauiSample is not built: it needs the MAUI workload and the Android/iOS SDKs.
-# tests/Ostrakon.IntegrationTests is built but not run: it needs the remote services (see the roadmap).
+# tests/Ostrakon.IntegrationTests is built but not run: it needs the remote services (see CONTRIBUTING.md).
 
 on:
   push:

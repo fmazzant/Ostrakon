@@ -195,21 +195,10 @@ MAUI apps log through the same MEL, but on scattered devices that can be killed 
 | `src` | `Ostrakon`, the core with the file and console targets; one project per target package (placeholders until their version) |
 | `tests` | `Ostrakon.Tests`, the unit tests of the pipeline and the targets; `Ostrakon.Tutorial.Tests`, the output of every lesson checked against its chapter; `Ostrakon.IntegrationTests`, the remote targets against emulators and containers |
 | `samples` | `Ostrakon.Tutorial`, the lessons of the [tutorial](tutorial/README.md); `MinimalApi`, `CustomTarget`, `MauiSample` |
-| `docs` | This document, the [work plan](ROADMAP.md), the [tutorial](tutorial/README.md) and the reference pages |
+| `docs` | This document, the [tutorial](tutorial/README.md) and the reference pages |
 
 Projects use short names; `src/Directory.Build.props` maps them to `Mafesoft.Logging.{Project}` for the assembly, the root namespace and the package id. Every package of the repository has the same version, set once in `Directory.Build.props`, always `major.minor.patch` ([semantic versioning](https://semver.org)).
 
 ### Release
 
 A tag `vX.Y.Z` that matches `<Version>` starts the [NuGet workflow](../.github/workflows/nuget.yml): it runs the tests, packs every package under `src/` (placeholders are skipped), publishes them on nuget.org with [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing), and creates the GitHub release with the notes of the [changelog](../CHANGELOG.md).
-
-## Versions
-
-| Version | Scope |
-|---|---|
-| 1.0.0 | Provider, async pipeline, `FileTarget`, `ConsoleTarget`, zero-config `AddOstrakon()`, `Logging:Ostrakon` configuration, file fallback, TraceId/SpanId correlation; OpenTelemetry target |
-| 1.1.0 | HTTP target; MAUI package (offline buffer, lifecycle, device enricher); the ingestion endpoint on the server |
-| 1.2.0 | Azure Table and Cosmos DB targets |
-| 1.3.0 | SQL Server, PostgreSQL, MySQL and SQLite targets, on a shared relational base |
-
-The [work plan](ROADMAP.md) breaks each version into activities.

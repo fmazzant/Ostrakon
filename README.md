@@ -17,7 +17,8 @@ fraction of the setup.
 > *Ostraka were the pottery shards on which the ancient Greeks wrote accounts, receipts and notes: simple records,
 > written on whatever medium was at hand. Ostrakon starts from the same idea.*
 
-The changes of every release are listed in the [CHANGELOG](CHANGELOG.md).
+The changes of every release are listed in the [CHANGELOG](CHANGELOG.md). To report a security problem, read the
+[security policy](SECURITY.md).
 
 If Ostrakon is useful to you, consider [supporting the project](#support). ☕
 
@@ -35,7 +36,6 @@ If Ostrakon is useful to you, consider [supporting the project](#support). ☕
 - [Extending Ostrakon](#extending-ostrakon)
 - [.NET MAUI](#net-maui)
 - [Documentation](#documentation)
-- [Roadmap](#roadmap)
 - [Build and test](#build-and-test)
 - [Contributing](#contributing)
 - [Support](#support)
@@ -227,23 +227,10 @@ logs to your server. See [.NET MAUI](docs/maui.md).
 |---|---|
 | [Tutorial](docs/tutorial/README.md) | 11 chapters, from the first log to OpenTelemetry, each with a runnable lesson whose output is tested |
 | [Design document](docs/DESIGN.md) | Goals, architecture, data model, configuration, defaults and their reasons, reliability, extension points, targets |
-| [Work plan](docs/ROADMAP.md) | Every version broken into activities, with their state |
 | [Configuration](docs/configuration.md) | `AddOstrakon()` in code and from `appsettings.json`, the File and Console options, the pipeline options |
 | [Targets](docs/targets.md) | Every target package, its defaults and dependencies |
 | [Extending Ostrakon](docs/extending.md) | Targets, enrichers, formatters, publishing a target package |
 | [.NET MAUI](docs/maui.md) | Logging from client apps: what works today and what the MAUI package adds |
-
-## Roadmap
-
-| Version | Scope |
-|---|---|
-| 1.0.0 | Provider, async pipeline, `FileTarget`, `ConsoleTarget`, zero-config `AddOstrakon()`, `Logging:Ostrakon` configuration, file fallback, TraceId/SpanId correlation; OpenTelemetry target |
-| 1.1.0 | HTTP target; MAUI package (offline buffer, lifecycle, device enricher); MauiSample shipping logs to a server |
-| 1.2.0 | Azure Table and Cosmos DB targets |
-| 1.3.0 | SQL Server, PostgreSQL, MySQL and SQLite targets |
-
-Each version is broken into activities in the [work plan](docs/ROADMAP.md). Versions follow
-[semantic versioning](https://semver.org).
 
 ## Build and test
 
@@ -261,19 +248,17 @@ dotnet run --project samples/Ostrakon.Tutorial -- all   # run the tutorial lesso
 | `src` | `Ostrakon` (the core, with the file and console targets), `Ostrakon.OpenTelemetry`, and the projects of the next targets, empty placeholders until their version |
 | `tests` | `Ostrakon.Tests`, the unit tests; `Ostrakon.Tutorial.Tests`, the output of every lesson checked against its chapter; `Ostrakon.IntegrationTests`, the remote targets against emulators and containers |
 | `samples` | `Ostrakon.Tutorial`, the lessons of the tutorial; [`MinimalApi`](samples/MinimalApi), `AddOstrakon()` in one line; [`CustomTarget`](samples/CustomTarget), a webhook target; [`MauiSample`](samples/MauiSample), a .NET MAUI app for Android and iOS |
-| `docs` | The tutorial, the design document, the work plan and the reference pages |
+| `docs` | The tutorial, the design document and the reference pages |
 
 Projects use short names (`Ostrakon`, `Ostrakon.Cosmos`, ...); the assemblies, root namespaces and NuGet packages are
 named `Mafesoft.Logging.Ostrakon`, `Mafesoft.Logging.Ostrakon.Cosmos`, and so on.
 
-To release, set `<Version>` in `Directory.Build.props` and push a matching tag (`v1.0.0`): the
-[NuGet workflow](.github/workflows/nuget.yml) runs the tests, publishes the packages on nuget.org with Trusted
-Publishing and creates the GitHub release with the notes of the [CHANGELOG](CHANGELOG.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the build settings, the CI and the release steps.
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome: open an [issue](https://github.com/fmazzant/Ostrakon/issues) first.
-Every change comes with its tests, and a change to a feature with its chapter of the [tutorial](docs/tutorial/README.md).
+Bug reports, ideas and pull requests are welcome: open an [issue](https://github.com/fmazzant/Ostrakon/issues) first
+and read [CONTRIBUTING.md](CONTRIBUTING.md). For security problems read [SECURITY.md](SECURITY.md).
 
 ## Support
 
