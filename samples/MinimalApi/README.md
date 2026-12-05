@@ -35,9 +35,9 @@ Then call the endpoints:
 
 Logs are written to `logs/MinimalApi-{yyyyMMdd}.jsonl` in the application folder (`bin/Debug/net10.0/logs` with `dotnet run`), one JSON object per line.
 
-## Try other targets
+## Change the configuration
 
-Add keys to the `Logging:Ostrakon` section, no code changes needed:
+Add keys to the `Logging:Ostrakon` section, no code changes needed. In 1.0.0 the keys are `File` (`true` or a folder) and `Console`; each target package adds its own, see [Targets](../../docs/targets.md):
 
 ```json
 "Logging": {
@@ -59,3 +59,5 @@ Add keys to the `Logging:Ostrakon` section, no code changes needed:
   }
 }
 ```
+
+Every option is described in [Configuration](../../docs/configuration.md).

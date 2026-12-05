@@ -137,12 +137,12 @@ Ostrakon/
 │                                     # (target projects are placeholders until their version)
 ├── tests/
 │   ├── Ostrakon.Tests/               # pipeline and target unit tests
-│   └── Ostrakon.IntegrationTests/    # Azurite, Cosmos emulator, Testcontainers
+│   └── Ostrakon.IntegrationTests/    # remote targets: Azurite, Cosmos emulator, Testcontainers (from 1.1.0)
 ├── samples/
 │   ├── MinimalApi/                   # AddOstrakon() in one line
 │   ├── CustomTarget/                 # the WebhookTarget example
 │   └── MauiSample/                   # .NET MAUI app (Android, iOS) logging to the app data folder
-└── docs/                           # configuration, architecture, extending, targets, MAUI
+└── docs/                             # configuration, architecture, extending, targets, MAUI
 ```
 
 ## Building

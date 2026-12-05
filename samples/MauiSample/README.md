@@ -39,3 +39,5 @@ dotnet build samples/MauiSample -t:Run -f net10.0-ios       # on a Mac, or from 
 ```
 
 The log files are in the app's private data folder: `/data/data/com.mafesoft.ostrakon.mauisample/files/logs` on Android, `Library/logs` inside the app container on iOS. The "Flush and show the log file" button shows the exact path.
+
+What the MAUI package will add, and the rules for logging from client apps, are in [.NET MAUI](../../docs/maui.md).

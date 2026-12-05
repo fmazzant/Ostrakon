@@ -74,3 +74,5 @@ webhook  200 OK, message received:
 All four entries, Information and Warning included, are also written to `logs/CustomTarget-{yyyyMMdd}.jsonl` in the application folder.
 
 To post to a real channel, put a Teams or Slack incoming webhook URL in `Logging:Ostrakon:Webhook`.
+
+Targets, enrichers, formatters and the conventions for publishing a target package are described in [Extending Ostrakon](../../docs/extending.md).
