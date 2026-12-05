@@ -31,7 +31,7 @@ Serilog and NLog were born before .NET had a built-in logging system, and they s
 
 ### Level 1: zero configuration
 
-One line. Logs go to JSON Lines files in `./logs`, rolled daily and kept for 7 days.
+One line. Logs go to JSON Lines files in `./logs`, rolled daily and kept for 7 days. Relative paths are resolved against the application's base directory, not the current directory, so services and scheduled tasks don't write into a system folder.
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
