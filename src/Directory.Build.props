@@ -1,0 +1,28 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- Short project names (Ostrakon, Ostrakon.Cosmos, ...) map to the full
+       assembly, root namespace and NuGet package id (Mafesoft.Logging.Ostrakon, ...). -->
+  <PropertyGroup>
+    <AssemblyName>Mafesoft.Logging.$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace>Mafesoft.Logging.$(MSBuildProjectName)</RootNamespace>
+    <PackageId>Mafesoft.Logging.$(MSBuildProjectName)</PackageId>
+  </PropertyGroup>
+
+  <!-- Settings shared by the NuGet packages under src/. -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>logging;microsoft-extensions-logging;ilogger;structured-logging</PackageTags>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/fmazzant/Ostrakon</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/fmazzant/Ostrakon</PackageProjectUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+</Project>

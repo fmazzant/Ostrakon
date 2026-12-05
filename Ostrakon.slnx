@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/CustomTarget/CustomTarget.csproj" />
+    <Project Path="samples/MinimalApi/MinimalApi.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Ostrakon.AzureTable/Ostrakon.AzureTable.csproj" />
+    <Project Path="src/Ostrakon.Cosmos/Ostrakon.Cosmos.csproj" />
+    <Project Path="src/Ostrakon.Http/Ostrakon.Http.csproj" />
+    <Project Path="src/Ostrakon.Maui/Ostrakon.Maui.csproj" />
+    <Project Path="src/Ostrakon.MySql/Ostrakon.MySql.csproj" />
+    <Project Path="src/Ostrakon.OpenTelemetry/Ostrakon.OpenTelemetry.csproj" />
+    <Project Path="src/Ostrakon.PostgreSql/Ostrakon.PostgreSql.csproj" />
+    <Project Path="src/Ostrakon.Sqlite/Ostrakon.Sqlite.csproj" />
+    <Project Path="src/Ostrakon.SqlServer/Ostrakon.SqlServer.csproj" />
+    <Project Path="src/Ostrakon/Ostrakon.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ostrakon.IntegrationTests/Ostrakon.IntegrationTests.csproj" />
+    <Project Path="tests/Ostrakon.Tests/Ostrakon.Tests.csproj" />
+  </Folder>
+</Solution>

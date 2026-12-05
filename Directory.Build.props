@@ -1,0 +1,11 @@
+<Project>
+  <!-- Settings shared by every project in the repository. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Authors>Federico Mazzanti</Authors>
+    <Company>Mafesoft</Company>
+    <Copyright>Copyright (c) Federico Mazzanti</Copyright>
+  </PropertyGroup>
+</Project>
