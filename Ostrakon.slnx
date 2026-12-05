@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/samples/">
     <Project Path="samples/CustomTarget/CustomTarget.csproj" />
+    <Project Path="samples/MauiSample/MauiSample.csproj" />
     <Project Path="samples/MinimalApi/MinimalApi.csproj" />
   </Folder>
   <Folder Name="/src/">

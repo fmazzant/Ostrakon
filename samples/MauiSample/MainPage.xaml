@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MauiSample.MainPage"
+             Title="Ostrakon">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="14">
+
+            <Label Text="Ostrakon on .NET MAUI"
+                   Style="{StaticResource Headline}"
+                   SemanticProperties.HeadingLevel="Level1" />
+
+            <Label Text="Each button writes a log entry through the standard ILogger. Ostrakon batches the entries and writes them to a JSON Lines file in the app data folder."
+                   LineBreakMode="WordWrap" />
+
+            <Button Text="Log information" Clicked="OnLogInformation" />
+            <Button Text="Log a warning" Clicked="OnLogWarning" />
+            <Button Text="Log an error with an exception" Clicked="OnLogError" />
+            <Button Text="Flush and show the log file" Clicked="OnShowLog" />
+
+            <Label x:Name="FileLabel"
+                   FontAttributes="Bold"
+                   LineBreakMode="CharacterWrap" />
+
+            <Border Padding="10" StrokeThickness="1">
+                <Label x:Name="LogLabel"
+                       FontSize="11"
+                       LineBreakMode="CharacterWrap"
+                       Text="Press a button to write some entries." />
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

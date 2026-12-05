@@ -310,15 +310,16 @@ Ostrakon/
 ├── samples/
 │   ├── MinimalApi/                   # AddOstrakon() in one line
 │   ├── CustomTarget/                 # the WebhookTarget example
-│   └── MauiApp/                      # MAUI app sending logs to a server
+│   └── MauiSample/                   # .NET MAUI app logging to the app data folder
 └── docs/
 ```
 
 ## Building
 
-Requires the .NET 10 SDK (pinned in `global.json`).
+Requires the .NET 10 SDK (pinned in `global.json`) and, for `samples/MauiSample`, the .NET MAUI workload.
 
 ```bash
+dotnet workload restore
 dotnet build Ostrakon.slnx
 dotnet test  Ostrakon.slnx
 ```
@@ -331,7 +332,7 @@ dotnet test  Ostrakon.slnx
 | 0.2 | OpenTelemetry target; TraceId/SpanId correlation |
 | 0.3 | Azure Table and Cosmos DB targets; file fallback |
 | 0.4 | SQL Server, PostgreSQL, MySQL and SQLite targets; full `appsettings.json` support |
-| 0.5 | HTTP target; MAUI package (offline buffer, lifecycle, device enricher); MauiApp sample |
+| 0.5 | HTTP target; MAUI package (offline buffer, lifecycle, device enricher); MauiSample shipping logs to a server |
 | 1.0 | Frozen API, documentation, samples, Native AOT verification |
 
 ## License
