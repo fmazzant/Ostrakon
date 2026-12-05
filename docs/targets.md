@@ -5,15 +5,15 @@ The core package has no dependencies beyond `Microsoft.Extensions.*`. Each remot
 | Package | Method | Config key | Defaults | Dependency | Version |
 |---|---|---|---|---|---|
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | `./logs/{app}-{yyyyMMdd}.jsonl`, rolled daily or at 10 MB, kept 7 days | none | 1.0.0 |
-| `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)` | `OpenTelemetry` | OTLP log export with TraceId/SpanId correlation | OpenTelemetry.Exporter.OpenTelemetryProtocol | 1.1.0 |
+| `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)` | `OpenTelemetry` | OTLP log export with TraceId/SpanId correlation | OpenTelemetry.Exporter.OpenTelemetryProtocol | 1.0.0 |
+| `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | `Http` | POSTs gzip-compressed JSON batches to a collection endpoint; optional auth header | none (`HttpClient`) | 1.1.0 |
+| `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | | Offline buffer in `AppDataDirectory`, flush when the app goes to background, device enricher | Microsoft.Maui.Essentials | 1.1.0 |
 | `Mafesoft.Logging.Ostrakon.AzureTable` | `ToAzureTable(conn)` | `AzureTable` | Table `OstrakonLogs`; PartitionKey = `yyyyMMdd`, RowKey = inverted ticks (newest first) | Azure.Data.Tables | 1.2.0 |
 | `Mafesoft.Logging.Ostrakon.Cosmos` | `ToCosmos(conn)` | `Cosmos` | Database `ostrakon`, container `logs`, partition `/day`, TTL 30 days | Microsoft.Azure.Cosmos | 1.2.0 |
 | `Mafesoft.Logging.Ostrakon.SqlServer` | `ToSqlServer(conn)` | `SqlServer` | Table `OstrakonLogs` created if missing; writes with `SqlBulkCopy` | Microsoft.Data.SqlClient | 1.3.0 |
 | `Mafesoft.Logging.Ostrakon.PostgreSql` | `ToPostgreSql(conn)` | `PostgreSql` | Table `ostrakon_logs` created if missing; properties in a `jsonb` column; binary `COPY` | Npgsql | 1.3.0 |
 | `Mafesoft.Logging.Ostrakon.MySql` | `ToMySql(conn)` | `MySql` | Table `ostrakon_logs` created if missing; properties in a `JSON` column; multi-row `INSERT` | MySqlConnector | 1.3.0 |
 | `Mafesoft.Logging.Ostrakon.Sqlite` | `ToSqlite(path)` | `Sqlite` | File `./logs/ostrakon.db`; WAL mode; one transaction per batch | Microsoft.Data.Sqlite | 1.3.0 |
-| `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | `Http` | POSTs gzip-compressed JSON batches to a collection endpoint; optional auth header | none (`HttpClient`) | 1.4.0 |
-| `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | | Offline buffer in `AppDataDirectory`, flush when the app goes to background, device enricher | Microsoft.Maui.Essentials | 1.4.0 |
 
 Under consideration, following the same idea of one required parameter: `ToBlob`, `ToElastic`, `ToSeq`.
 

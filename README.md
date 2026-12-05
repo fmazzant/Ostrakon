@@ -5,7 +5,7 @@
 > *Ostraka were the pottery shards on which the ancient Greeks wrote accounts, receipts and notes: simple records, written on whatever medium was at hand. Ostrakon starts from the same idea.*
 
 > [!NOTE]
-> Ostrakon is under active development. Version 1.0.0 is the core package (`Mafesoft.Logging.Ostrakon`); the other targets arrive in the next minor versions, see the [roadmap](#roadmap). Versions follow [semantic versioning](https://semver.org): major.minor.patch.
+> Ostrakon is under active development. Version 1.0.0 is the core package (`Mafesoft.Logging.Ostrakon`) and the OpenTelemetry target (`Mafesoft.Logging.Ostrakon.OpenTelemetry`); the other targets arrive in the next minor versions, see the [roadmap](#roadmap). Versions follow [semantic versioning](https://semver.org): major.minor.patch.
 
 ## Why Ostrakon
 
@@ -67,15 +67,15 @@ The core package has no dependencies beyond `Microsoft.Extensions.*`. Each remot
 | Package | Method | Version |
 |---|---|---|
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | 1.0.0 |
-| `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)` | 1.1.0 |
+| `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)` | 1.0.0 |
+| `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | 1.1.0 |
+| `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | 1.1.0 |
 | `Mafesoft.Logging.Ostrakon.AzureTable` | `ToAzureTable(conn)` | 1.2.0 |
 | `Mafesoft.Logging.Ostrakon.Cosmos` | `ToCosmos(conn)` | 1.2.0 |
 | `Mafesoft.Logging.Ostrakon.SqlServer` | `ToSqlServer(conn)` | 1.3.0 |
 | `Mafesoft.Logging.Ostrakon.PostgreSql` | `ToPostgreSql(conn)` | 1.3.0 |
 | `Mafesoft.Logging.Ostrakon.MySql` | `ToMySql(conn)` | 1.3.0 |
 | `Mafesoft.Logging.Ostrakon.Sqlite` | `ToSqlite(path)` | 1.3.0 |
-| `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | 1.4.0 |
-| `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | 1.4.0 |
 
 Defaults, dependencies and configuration keys of each package are in [Targets](docs/targets.md).
 
@@ -106,7 +106,7 @@ Batching, retries, circuit breaking and fallback come for free. Enrichers add da
 
 ## .NET MAUI
 
-MAUI uses the same `Microsoft.Extensions.Logging`, so Ostrakon is set up in `MauiProgram.cs` just like in a server app; [`samples/MauiSample`](samples/MauiSample) logs to the app data folder with the core package. From 1.4.0, `UseMauiDefaults()` adds an offline buffer, lifecycle-aware flushing and device properties, and `ToHttp(...)` ships the logs to your server. See [.NET MAUI](docs/maui.md).
+MAUI uses the same `Microsoft.Extensions.Logging`, so Ostrakon is set up in `MauiProgram.cs` just like in a server app; [`samples/MauiSample`](samples/MauiSample) logs to the app data folder with the core package. From 1.1.0, `UseMauiDefaults()` adds an offline buffer, lifecycle-aware flushing and device properties, and `ToHttp(...)` ships the logs to your server. See [.NET MAUI](docs/maui.md).
 
 ## Documentation
 
@@ -137,7 +137,7 @@ Ostrakon/
 │                                     # (target projects are placeholders until their version)
 ├── tests/
 │   ├── Ostrakon.Tests/               # pipeline and target unit tests
-│   └── Ostrakon.IntegrationTests/    # remote targets: Azurite, Cosmos emulator, Testcontainers (from 1.1.0)
+│   └── Ostrakon.IntegrationTests/    # remote targets: Azurite, Cosmos emulator, Testcontainers
 ├── samples/
 │   ├── MinimalApi/                   # AddOstrakon() in one line
 │   ├── CustomTarget/                 # the WebhookTarget example
@@ -155,15 +155,25 @@ dotnet build Ostrakon.slnx
 dotnet test  Ostrakon.slnx
 ```
 
+## Releasing
+
+Set `<Version>` in `Directory.Build.props`, then push a matching tag:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The [Publish](.github/workflows/publish.yml) workflow runs the tests, packs every package under `src/` (placeholders are skipped), pushes them to nuget.org and creates the GitHub release. It needs the `NUGET_API_KEY` repository secret.
+
 ## Roadmap
 
 | Version | Scope |
 |---|---|
-| 1.0.0 | Provider, async pipeline, `FileTarget`, `ConsoleTarget`, zero-config `AddOstrakon()`, `Logging:Ostrakon` configuration, file fallback, TraceId/SpanId correlation |
-| 1.1.0 | OpenTelemetry target |
+| 1.0.0 | Provider, async pipeline, `FileTarget`, `ConsoleTarget`, zero-config `AddOstrakon()`, `Logging:Ostrakon` configuration, file fallback, TraceId/SpanId correlation; OpenTelemetry target |
+| 1.1.0 | HTTP target; MAUI package (offline buffer, lifecycle, device enricher); MauiSample shipping logs to a server |
 | 1.2.0 | Azure Table and Cosmos DB targets |
 | 1.3.0 | SQL Server, PostgreSQL, MySQL and SQLite targets |
-| 1.4.0 | HTTP target; MAUI package (offline buffer, lifecycle, device enricher); MauiSample shipping logs to a server |
 
 ## License
 

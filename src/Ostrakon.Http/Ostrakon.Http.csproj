@@ -8,6 +8,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Placeholder: not published until the package is implemented (see the roadmap). -->
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
 
 </Project>

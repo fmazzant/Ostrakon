@@ -17,7 +17,7 @@ public static class MauiProgram
 			});
 
 		// On Android and iOS the application folder is read-only, so files and the fallback
-		// go to the app data folder. The Ostrakon.Maui package (version 1.4.0) will do this in
+		// go to the app data folder. The Ostrakon.Maui package (version 1.1.0) will do this in
 		// UseMauiDefaults(), together with an offline buffer and ToHttp(...) to ship logs to a server.
 		var logFolder = Path.Combine(FileSystem.AppDataDirectory, "logs");
 		builder.Logging.AddOstrakon(o => o

@@ -16,7 +16,7 @@ builder.Logging.AddOstrakon(o => o
     .ToFile(f => f.Path = logFolder));
 ```
 
-## From 1.4.0: the MAUI package *(planned)*
+## From 1.1.0: the MAUI package *(planned)*
 
 `Mafesoft.Logging.Ostrakon.Maui` does both in one call, and with the HTTP target ships the logs to your server:
 
