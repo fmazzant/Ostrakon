@@ -31,10 +31,12 @@ Every `To...` method accepts an optional `minLevel`: only entries at that level 
 | `FileExtension` | `.jsonl` for JSON Lines, `.log` otherwise | |
 | `RetainDays` | 7 | Older files are deleted; zero or less keeps every file |
 | `MaxFileSizeBytes` | 10 MB | A new file is started when the current one would exceed it; zero or less: no limit |
+| `SplitByLevel` | `false` | One file per group of levels: `{FileName}-{yyyyMMdd}-error` (Error, Critical), `-warning` (Warning), `-info` (Information, Debug, Trace); each rolled and retained on its own |
 | `Formatter` | `OstrakonFormatters.JsonLines` | Or `OstrakonFormatters.PlainText`, or your own |
 
 ```csharp
 o.ToFile(f => { f.Path = "D:/logs"; f.RetainDays = 30; });
+o.ToFile(f => f.SplitByLevel = true);   // app-20261205-error.jsonl, -warning.jsonl, -info.jsonl
 ```
 
 ### Console target
@@ -74,6 +76,7 @@ The object form takes the same names as the options in code. `Formatter` is `Jso
         "Path": "D:/logs",
         "Formatter": "PlainText",
         "RetainDays": 30,
+        "SplitByLevel": true,
         "MaxFileSizeBytes": 52428800
       },
       "Console": { "Formatter": "JsonLines" }

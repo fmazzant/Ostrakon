@@ -173,6 +173,56 @@ public class FileTargetTests
     }
 
     [Fact]
+    public async Task SplitByLevel_writes_error_warning_and_info_files()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", SplitByLevel = true });
+
+        await WriteAsync(
+            target,
+            TestData.Entry("trace", LogLevel.Trace, timestamp: Day1),
+            TestData.Entry("debug", LogLevel.Debug, timestamp: Day1),
+            TestData.Entry("information", LogLevel.Information, timestamp: Day1),
+            TestData.Entry("warning", LogLevel.Warning, timestamp: Day1),
+            TestData.Entry("error", LogLevel.Error, timestamp: Day1),
+            TestData.Entry("critical", LogLevel.Critical, timestamp: Day1));
+
+        Assert.Equal(["app-20261205-error.jsonl", "app-20261205-info.jsonl", "app-20261205-warning.jsonl"], temp.Files());
+        Assert.Equal(["error", "critical"], Messages("app-20261205-error.jsonl"));
+        Assert.Equal(["warning"], Messages("app-20261205-warning.jsonl"));
+        Assert.Equal(["trace", "debug", "information"], Messages("app-20261205-info.jsonl"));
+
+        IEnumerable<string?> Messages(string file) => File.ReadAllLines(temp.Combine(file))
+            .Select(l => JsonDocument.Parse(l).RootElement.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task SplitByLevel_creates_only_the_files_of_the_levels_logged()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", SplitByLevel = true });
+
+        await WriteAsync(target, TestData.Entry("only info", timestamp: Day1));
+
+        Assert.Equal(["app-20261205-info.jsonl"], temp.Files());
+    }
+
+    [Fact]
+    public async Task SplitByLevel_rolls_each_file_on_its_own()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", SplitByLevel = true, MaxFileSizeBytes = 400 });
+        var infos = Enumerable.Range(0, 10).Select(i => TestData.Entry($"info {i} {new string('x', 60)}", timestamp: Day1));
+
+        await WriteAsync(target, [.. infos, TestData.Entry("one error", LogLevel.Error, timestamp: Day1)]);
+
+        var files = temp.Files();
+        Assert.Contains("app-20261205-info_001.jsonl", files);
+        Assert.Single(files, f => f.Contains("-error"));
+        Assert.Single(File.ReadAllLines(temp.Combine("app-20261205-error.jsonl")));
+    }
+
+    [Fact]
     public async Task A_file_emptied_by_another_process_gets_no_NUL_bytes()
     {
         using var temp = new TempDirectory();

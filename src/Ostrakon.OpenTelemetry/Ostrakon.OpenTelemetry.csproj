@@ -1,15 +1,21 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>OpenTelemetry target for Ostrakon: exports the logs over OTLP (gRPC or HTTP/protobuf) to an OpenTelemetry Collector or any OTLP endpoint, with TraceId/SpanId correlation.</Description>
+    <PackageTags>$(PackageTags);opentelemetry;otlp</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Ostrakon\Ostrakon.csproj" />
   </ItemGroup>
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <!-- Placeholder: not published until the package is implemented (see the roadmap). -->
-    <IsPackable>false</IsPackable>
-  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ostrakon.Tests" />
+  </ItemGroup>
 
 </Project>

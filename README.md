@@ -67,7 +67,7 @@ The core package has no dependencies beyond `Microsoft.Extensions.*`. Each remot
 | Package | Method | Version |
 |---|---|---|
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | 1.0.0 |
-| `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)` | 1.0.0 |
+| `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` for .NET Aspire | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | 1.1.0 |
 | `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | 1.1.0 |
 | `Mafesoft.Logging.Ostrakon.AzureTable` | `ToAzureTable(conn)` | 1.2.0 |

@@ -78,6 +78,8 @@ OstrakonConfiguration.RegisterKey("Webhook", (b, value) => b.ToWebhook(value));
 
 The section is read when the logger provider is created, after the service container is built: what a key does can add targets but not register services.
 
+The official packages register their key in a module initializer, and Ostrakon loads `Mafesoft.Logging.Ostrakon.{Key}` the first time it meets an unknown key, so their keys work without code. A third-party package registers its key itself, as above.
+
 ## Enrichers: add data to every entry
 
 ```csharp

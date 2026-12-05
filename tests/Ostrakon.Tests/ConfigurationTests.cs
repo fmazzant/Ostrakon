@@ -160,6 +160,32 @@ public class ConfigurationTests
     }
 
     [Fact]
+    public async Task SplitByLevel_is_read_from_configuration()
+    {
+        using var temp = new TempDirectory();
+        var folder = temp.Combine("split");
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Logging:Ostrakon:File:Path"] = folder,
+                ["Logging:Ostrakon:File:FileName"] = "split",
+                ["Logging:Ostrakon:File:SplitByLevel"] = "true",
+            })
+            .Build();
+
+        await using (var provider = Services(configuration, "Split", temp).BuildServiceProvider())
+        {
+            var logger = provider.GetRequiredService<ILogger<ConfigurationTests>>();
+            logger.LogError("An error");
+            logger.LogWarning("A warning");
+        }
+
+        Assert.Equal(
+            ["error", "warning"],
+            Directory.GetFiles(folder).Select(f => Path.GetFileNameWithoutExtension(f).Split('-')[^1]).Order());
+    }
+
+    [Fact]
     public async Task Invalid_settings_keep_their_default()
     {
         using var temp = new TempDirectory();

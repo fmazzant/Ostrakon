@@ -12,12 +12,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Mafesoft.Logging.Ostrakon`: a `Microsoft.Extensions.Logging` provider with an asynchronous, batched pipeline and
   pluggable targets.
 - `FileTarget` (`ToFile()`): JSON Lines or plain text files, one per day, rolled at the size limit, deleted after the
-  retention period, shared for reading while the application runs.
+  retention period, shared for reading while the application runs. `SplitByLevel` writes separate error, warning
+  and info files. ([#14](https://github.com/fmazzant/Ostrakon/issues/14))
 - `ConsoleTarget` (`ToConsole()`).
 - Zero-config `AddOstrakon()`: targets from the `Logging:Ostrakon` section of the configuration; `File` and `Console`
   also accept an object with their settings, `Formatter` included. Without the section, logs go to JSON Lines files
   in `./logs`.
 - File fallback when a target fails, and a self-log for the library's own errors.
 - TraceId/SpanId correlation.
-- `Mafesoft.Logging.Ostrakon.OpenTelemetry` (`ToOpenTelemetry(endpoint)`): OTLP log export.
-  ([#1](https://github.com/fmazzant/Ostrakon/issues/1))
+- `Mafesoft.Logging.Ostrakon.OpenTelemetry` (`ToOpenTelemetry(endpoint)`, `"OpenTelemetry"` key): OTLP log export over
+  gRPC or HTTP/protobuf, one request per batch, failed exports retried and sent to the fallback file. Without an
+  endpoint (`ToOpenTelemetry()`, `"OpenTelemetry": true`) it reads the standard `OTEL_EXPORTER_OTLP_*` variables,
+  so it works with the .NET Aspire dashboard out of the box. ([#1](https://github.com/fmazzant/Ostrakon/issues/1))
+- Configuration keys of the official target packages work without code: Ostrakon loads the package the first time
+  it meets its key.

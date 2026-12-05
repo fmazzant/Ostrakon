@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using Mafesoft.Logging.Ostrakon.Pipeline;
 using Microsoft.Extensions.Configuration;
 
@@ -33,6 +35,9 @@ public static class OstrakonConfiguration
 
     // Reserved by Microsoft.Extensions.Logging for level filters (Logging:Ostrakon:LogLevel).
     private const string LogLevelKey = "LogLevel";
+
+    // The official target packages: Mafesoft.Logging.Ostrakon.{Key}, e.g. Mafesoft.Logging.Ostrakon.OpenTelemetry.
+    private const string PackagePrefix = "Mafesoft.Logging.Ostrakon.";
 
     private static readonly ConcurrentDictionary<string, Action<OstrakonBuilder, IConfigurationSection>> s_keys =
         new(StringComparer.OrdinalIgnoreCase);
@@ -117,7 +122,8 @@ public static class OstrakonConfiguration
                 continue;
             }
 
-            if (!s_keys.TryGetValue(child.Key, out var apply))
+            if (!s_keys.TryGetValue(child.Key, out var apply)
+                && !(TryLoadTargetPackage(child.Key) && s_keys.TryGetValue(child.Key, out apply)))
             {
                 SelfLog.Write($"Configuration key '{path}' is unknown and was ignored. Is the target's package installed and registered?");
                 continue;
@@ -131,6 +137,34 @@ public static class OstrakonConfiguration
             {
                 SelfLog.Write($"Configuration key '{path}' could not be applied.", ex);
             }
+        }
+    }
+
+    /// <summary>
+    /// Loads the official target package of a key, <c>Mafesoft.Logging.Ostrakon.{key}</c>, if the application
+    /// references it: the package registers its key in a module initializer. This lets <c>AddOstrakon()</c>
+    /// turn on a target from configuration alone, without code that touches the package.
+    /// </summary>
+    /// <remarks>
+    /// With Native AOT or trimming the assembly may not be loadable by name: register the key in code instead
+    /// (any call into the package, such as <c>ToOpenTelemetry</c>, or <see cref="RegisterKey"/>).
+    /// </remarks>
+    private static bool TryLoadTargetPackage(string key)
+    {
+        if (key.Length == 0 || !key.All(char.IsAsciiLetterOrDigit))
+        {
+            return false;
+        }
+
+        try
+        {
+            var assembly = Assembly.Load(new AssemblyName(PackagePrefix + key));
+            RuntimeHelpers.RunModuleConstructor(assembly.ManifestModule.ModuleHandle);
+            return true;
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or FileLoadException or BadImageFormatException or NotSupportedException or PlatformNotSupportedException)
+        {
+            return false;
         }
     }
 
@@ -162,6 +196,9 @@ public static class OstrakonConfiguration
                     continue;
                 case "MAXFILESIZEBYTES" when long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var bytes):
                     options.MaxFileSizeBytes = bytes;
+                    continue;
+                case "SPLITBYLEVEL" when bool.TryParse(value, out var split):
+                    options.SplitByLevel = split;
                     continue;
                 case "FORMATTER" when TryGetFormatter(value, out var formatter):
                     options.Formatter = formatter;

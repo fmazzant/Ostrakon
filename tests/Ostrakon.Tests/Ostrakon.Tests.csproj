@@ -23,6 +23,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Ostrakon\Ostrakon.csproj" />
+    <ProjectReference Include="..\..\src\Ostrakon.OpenTelemetry\Ostrakon.OpenTelemetry.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Kestrel, for the fake OTLP receiver of the OpenTelemetry tests. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
 </Project>

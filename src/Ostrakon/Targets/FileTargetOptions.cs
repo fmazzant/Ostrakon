@@ -24,6 +24,13 @@ public sealed class FileTargetOptions
     /// <summary>A new file is started when the current one would exceed this size. Zero or less: no limit. Default: 10 MB.</summary>
     public long MaxFileSizeBytes { get; set; } = 10 * 1024 * 1024;
 
+    /// <summary>
+    /// Writes a separate file for each group of levels: <c>{app}-{yyyyMMdd}-error</c> (Error and Critical),
+    /// <c>-warning</c> (Warning) and <c>-info</c> (Information, Debug and Trace). Each file is rolled and
+    /// retained on its own. Default: <see langword="false"/>, one file for every level.
+    /// </summary>
+    public bool SplitByLevel { get; set; }
+
     /// <summary>The text format. Default: <see cref="OstrakonFormatters.JsonLines"/>.</summary>
     public IOstrakonFormatter Formatter { get; set; } = OstrakonFormatters.JsonLines;
 }
