@@ -40,10 +40,22 @@ Logs are written to `logs/MinimalApi-{yyyyMMdd}.jsonl` in the application folder
 Add keys to the `Logging:Ostrakon` section, no code changes needed:
 
 ```json
-"Ostrakon": {
-  "File": "D:/logs",
-  "Console": true
+"Logging": {
+  "Ostrakon": {
+    "File": "D:/logs",
+    "Console": true
+  }
 }
 ```
 
-`LogLevel` inside the section filters Ostrakon only: `"Ostrakon": { "LogLevel": { "Default": "Warning" }, "File": true }` writes warnings and errors to the files.
+`LogLevel` inside the section filters Ostrakon only. This writes warnings and errors to the files, while the other providers still get every Information entry:
+
+```json
+"Logging": {
+  "LogLevel": { "Default": "Information" },
+  "Ostrakon": {
+    "LogLevel": { "Default": "Warning" },
+    "File": true
+  }
+}
+```
