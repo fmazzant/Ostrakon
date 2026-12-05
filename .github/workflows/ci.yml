@@ -1,6 +1,7 @@
 name: CI
 
-# Builds the libraries, the tests and the samples (the samples are only built, not run) and runs the unit tests:
+# Builds the libraries, the tests and the samples (the samples are only built, not run) and runs the unit tests
+# and the tutorial tests (every lesson of samples/Ostrakon.Tutorial checked against its chapter in docs/tutorial):
 # - on Linux, with the code coverage (summary in the job, report in the artifacts);
 # - on Windows.
 # samples/MauiSample is not built: it needs the MAUI workload and the Android/iOS SDKs.
@@ -41,13 +42,16 @@ jobs:
 
     - name: Build
       run: |
-        for PROJECT in src/*/*.csproj tests/*/*.csproj samples/MinimalApi/MinimalApi.csproj samples/CustomTarget/CustomTarget.csproj; do
+        for PROJECT in src/*/*.csproj tests/*/*.csproj samples/MinimalApi/MinimalApi.csproj samples/CustomTarget/CustomTarget.csproj samples/Ostrakon.Tutorial/Ostrakon.Tutorial.csproj; do
           dotnet build -c Release "$PROJECT"
         done
 
     - name: Test
       if: runner.os != 'Linux'
       run: dotnet test -c Release --no-build tests/Ostrakon.Tests/Ostrakon.Tests.csproj --logger trx --results-directory TestResults
+
+    - name: Tutorial
+      run: dotnet test -c Release --no-build tests/Ostrakon.Tutorial.Tests/Ostrakon.Tutorial.Tests.csproj --logger trx --results-directory TestResults
 
     - name: Test with coverage
       if: runner.os == 'Linux'

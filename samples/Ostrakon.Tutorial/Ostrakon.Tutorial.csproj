@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The runnable lessons of the tutorial in docs/tutorial: one class per chapter. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Mafesoft.Logging.Ostrakon.Tutorial</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Ostrakon\Ostrakon.csproj" />
+    <ProjectReference Include="..\..\src\Ostrakon.OpenTelemetry\Ostrakon.OpenTelemetry.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The generic host of chapter 5, and Kestrel for the small OTLP receiver of chapter 11. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

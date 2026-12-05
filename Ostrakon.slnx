@@ -3,6 +3,7 @@
     <Project Path="samples/CustomTarget/CustomTarget.csproj" />
     <Project Path="samples/MauiSample/MauiSample.csproj" />
     <Project Path="samples/MinimalApi/MinimalApi.csproj" />
+    <Project Path="samples/Ostrakon.Tutorial/Ostrakon.Tutorial.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Ostrakon.AzureTable/Ostrakon.AzureTable.csproj" />
@@ -19,5 +20,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Ostrakon.IntegrationTests/Ostrakon.IntegrationTests.csproj" />
     <Project Path="tests/Ostrakon.Tests/Ostrakon.Tests.csproj" />
+    <Project Path="tests/Ostrakon.Tutorial.Tests/Ostrakon.Tutorial.Tests.csproj" />
   </Folder>
 </Solution>

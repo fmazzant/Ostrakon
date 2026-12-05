@@ -211,6 +211,30 @@ public class ConfigurationTests
     }
 
     [Fact]
+    public async Task Configuration_mistakes_are_written_to_the_self_log_file()
+    {
+        using var temp = new TempDirectory();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Logging:Ostrakon:File:Path"] = temp.Combine("logs"),
+                ["Logging:Ostrakon:File:RetainDays"] = "many",
+                ["Logging:Ostrakon:NotATarget"] = "x",
+            })
+            .Build();
+
+        await using (var provider = Services(configuration, "SelfLogged", temp).BuildServiceProvider())
+        {
+            provider.GetRequiredService<ILogger<ConfigurationTests>>().LogWarning("Still written");
+        }
+
+        var selfLog = string.Join('\n', temp.Files("ostrakon-selflog-*.txt", "fallback")
+            .SelectMany(f => TempDirectory.ReadSharedLines(Path.Combine(temp.Fallback, f))));
+        Assert.Contains("'Logging:Ostrakon:File:RetainDays' has an unknown name or an invalid value 'many'", selfLog);
+        Assert.Contains("'Logging:Ostrakon:NotATarget' is unknown and was ignored", selfLog);
+    }
+
+    [Fact]
     public async Task AddOstrakon_without_arguments_reads_the_section_inside_Logging()
     {
         using var temp = new TempDirectory();

@@ -94,7 +94,7 @@ public static class OstrakonConfiguration
             }
             else
             {
-                SelfLog.Write($"Configuration key '{section.Path}' expects a value, not an object, and was ignored.");
+                SelfLog.Write($"Configuration key '{SectionPath}:{section.Key}' expects a value, not an object, and was ignored.");
             }
         };
     }
@@ -205,7 +205,7 @@ public static class OstrakonConfiguration
                     continue;
             }
 
-            ReportInvalidSetting(setting);
+            ReportInvalidSetting(section, setting);
         }
     }
 
@@ -220,7 +220,7 @@ public static class OstrakonConfiguration
                 continue;
             }
 
-            ReportInvalidSetting(setting);
+            ReportInvalidSetting(section, setting);
         }
     }
 
@@ -243,6 +243,7 @@ public static class OstrakonConfiguration
         return false;
     }
 
-    private static void ReportInvalidSetting(IConfigurationSection setting)
-        => SelfLog.Write($"Configuration key '{setting.Path}' has an unknown name or an invalid value '{setting.Value}' and was ignored; the default is kept.");
+    // The full path, Logging:Ostrakon:File:RetainDays: the section of the provider may come with a shorter one.
+    private static void ReportInvalidSetting(IConfigurationSection target, IConfigurationSection setting)
+        => SelfLog.Write($"Configuration key '{SectionPath}:{target.Key}:{setting.Key}' has an unknown name or an invalid value '{setting.Value}' and was ignored; the default is kept.");
 }

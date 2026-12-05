@@ -1,5 +1,7 @@
 # Targets
 
+Reference · [Design document](DESIGN.md#targets) · Tutorial: [the log files](tutorial/04-the-log-files.md), [OpenTelemetry and .NET Aspire](tutorial/11-opentelemetry-and-aspire.md)
+
 The core package has no dependencies beyond `Microsoft.Extensions.*`. Each remote target is a separate package, so you only download what you use. Every target has one required parameter; everything else has a default.
 
 | Package | Method | Config key | Defaults | Dependency | Version |

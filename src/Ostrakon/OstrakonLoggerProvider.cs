@@ -27,6 +27,9 @@ public sealed class OstrakonLoggerProvider : ILoggerProvider, ISupportExternalSc
         _services = services;
         Options = builder.Options;
 
+        // Before the configuration is read, so the mistakes it reports reach the self-log file, not only Debug.
+        SelfLog.Directory = OstrakonPaths.Resolve(Options.FallbackPath);
+
         var targets = new List<TargetRegistration>(builder.Targets);
         var enrichers = new List<Func<IServiceProvider, IOstrakonEnricher>>(builder.Enrichers);
 

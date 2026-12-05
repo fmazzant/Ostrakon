@@ -1,5 +1,7 @@
 # Configuration
 
+Reference · [Design document](DESIGN.md#configuration) · Tutorial: [levels and filters](tutorial/02-levels-and-filters.md), [the log files](tutorial/04-the-log-files.md), [from appsettings.json](tutorial/05-from-appsettings.md), [batches, flush and shutdown](tutorial/06-batches-flush-and-shutdown.md)
+
 Ostrakon is configured in one of two ways: in code with `AddOstrakon(o => ...)`, or from the `Logging:Ostrakon` section of the configuration with `AddOstrakon()`. Both can be combined: later calls add to the same builder.
 
 Log levels never belong to Ostrakon: they come from the standard `Logging:LogLevel` section, like for every other provider.
@@ -87,7 +89,7 @@ The object form takes the same names as the options in code. `Formatter` is `Jso
 
 With `"Formatter": "PlainText"` the files get the `.log` extension, unless `FileExtension` says otherwise. A setting with an unknown name or an invalid value keeps its default and is reported in the self-log. A custom formatter can only be set in code.
 
-A key set to `false` is skipped. Unknown keys and keys without a value are ignored and reported in the [self-log](architecture.md#reliability). Target packages register their own key (for example `"Cosmos": "AccountEndpoint=..."`), see [Targets](targets.md).
+A key set to `false` is skipped. Unknown keys and keys without a value are ignored and reported in the [self-log](DESIGN.md#reliability). Target packages register their own key (for example `"Cosmos": "AccountEndpoint=..."`), see [Targets](targets.md).
 
 `LogLevel` inside the section keeps its standard meaning: level filters for Ostrakon only. For example, `"Ostrakon": { "LogLevel": { "Default": "Warning" }, ... }` keeps Information entries out of Ostrakon's targets while other providers still get them.
 
@@ -105,7 +107,7 @@ builder.Logging.AddOstrakon(o => o
 |---|---|---|
 | `BatchSize` | 100 | Maximum entries per batch |
 | `BatchInterval` | 2 s | Maximum time an entry waits before its batch is sent |
-| `QueueCapacity` | 10,000 | Entries held in memory; see [queue full](architecture.md#defaults) |
+| `QueueCapacity` | 10,000 | Entries held in memory; see [queue full](DESIGN.md#defaults) |
 | `TargetBufferCapacity` | 100 | Batches each target can hold while busy; beyond it, batches go to the fallback file |
 | `RetryAttempts` | 3 | Retries after a failed write |
 | `RetryBaseDelay` | 500 ms | Delay before the first retry; it doubles at each attempt |

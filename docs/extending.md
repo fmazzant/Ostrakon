@@ -1,5 +1,7 @@
 # Extending Ostrakon
 
+Reference · [Design document](DESIGN.md#extension-points) · Tutorial: [a target of your own](tutorial/08-a-target-of-your-own.md), [enrichers and formatters](tutorial/09-enrichers-and-formatters.md)
+
 Ostrakon has three extension points, in order of importance. The first covers almost every case.
 
 ## Targets: write to a new destination
