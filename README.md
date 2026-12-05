@@ -58,7 +58,7 @@ Or from `appsettings.json`, without touching code. Ostrakon reads `Logging:Ostra
 }
 ```
 
-The target packages follow the same pattern, e.g. `.ToCosmos(conn)` or `"Cosmos": "AccountEndpoint=..."`. See [Configuration](docs/configuration.md) for every option.
+`File` and `Console` also accept an object with their settings, e.g. `"File": { "Path": "D:/logs", "Formatter": "PlainText" }`. The target packages follow the same pattern, e.g. `.ToCosmos(conn)` or `"Cosmos": "AccountEndpoint=..."`. See [Configuration](docs/configuration.md) for every option.
 
 ## Packages
 

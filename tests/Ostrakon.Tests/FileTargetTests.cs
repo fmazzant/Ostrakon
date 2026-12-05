@@ -173,6 +173,54 @@ public class FileTargetTests
     }
 
     [Fact]
+    public async Task A_file_emptied_by_another_process_gets_no_NUL_bytes()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("app-20261205.log");
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", Formatter = OstrakonFormatters.PlainText });
+        await target.InitializeAsync(CancellationToken.None);
+        await target.WriteAsync([TestData.Entry($"before {new string('x', 500)}", timestamp: Day1)], CancellationToken.None);
+
+        // What an editor does when the user clears the file and saves it.
+        using (var editor = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+        {
+            editor.SetLength(0);
+        }
+
+        await target.WriteAsync([TestData.Entry("after", timestamp: Day1)], CancellationToken.None);
+        await target.DisposeAsync();
+
+        var bytes = await File.ReadAllBytesAsync(path);
+        Assert.DoesNotContain((byte)0, bytes);
+        Assert.EndsWith(": after", File.ReadAllLines(path).Single());
+    }
+
+    [Fact]
+    public async Task A_file_deleted_by_another_process_is_created_again()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("app-20261205.jsonl");
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app" });
+        await target.InitializeAsync(CancellationToken.None);
+        await target.WriteAsync([TestData.Entry("before", timestamp: Day1)], CancellationToken.None);
+
+        File.Delete(path);
+        if (File.Exists(path))
+        {
+            // Older Windows (before 10 1903 / Server 2022) keeps the name of a deleted file while a handle
+            // is open, so there is nothing to recreate until the target closes it.
+            await target.DisposeAsync();
+            return;
+        }
+
+        await target.WriteAsync([TestData.Entry("after", timestamp: Day1)], CancellationToken.None);
+        await target.DisposeAsync();
+
+        var line = Assert.Single(File.ReadAllLines(path));
+        Assert.Equal("after", JsonDocument.Parse(line).RootElement.GetProperty("message").GetString());
+    }
+
+    [Fact]
     public void Relative_paths_are_resolved_against_the_application_folder()
     {
         var target = new FileTarget(new FileTargetOptions { Path = "logs" });

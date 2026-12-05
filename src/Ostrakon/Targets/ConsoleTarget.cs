@@ -25,7 +25,7 @@ public sealed class ConsoleTarget : IOstrakonTarget
         foreach (var entry in batch)
         {
             _options.Formatter.Format(entry, text);
-            text.WriteLine();
+            await text.WriteLineAsync();
         }
 
         // One write per batch, so lines from other threads are not interleaved with it.

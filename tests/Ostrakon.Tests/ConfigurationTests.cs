@@ -92,6 +92,99 @@ public class ConfigurationTests
     }
 
     [Fact]
+    public void Registered_keys_ignore_an_object_value()
+    {
+        var called = false;
+        OstrakonConfiguration.RegisterKey("UnitTestScalarKey", (_, _) => called = true);
+
+        Assert.Empty(Apply(Section(("UnitTestScalarKey:Child", "x"))).Targets);
+        Assert.False(called);
+    }
+
+    [Fact]
+    public void File_and_Console_accept_an_object_with_their_settings()
+        => Assert.Equal(2, Apply(Section(("File:Formatter", "PlainText"), ("Console:Formatter", "JsonLines"))).Targets.Count);
+
+    [Theory]
+    [InlineData("PlainText", "[WRN]", ".log")]
+    [InlineData("plaintext", "[WRN]", ".log")]
+    [InlineData("JsonLines", "\"level\":\"Warning\"", ".jsonl")]
+    public async Task The_file_formatter_is_read_from_configuration(string formatter, string expected, string extension)
+    {
+        using var temp = new TempDirectory();
+        var folder = temp.Combine("formatted");
+        var application = "Formatted" + Guid.NewGuid().ToString("N");
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Logging:Ostrakon:File:Path"] = folder,
+                ["Logging:Ostrakon:File:Formatter"] = formatter,
+            })
+            .Build();
+
+        await using (var provider = Services(configuration, application, temp).BuildServiceProvider())
+        {
+            provider.GetRequiredService<ILogger<ConfigurationTests>>().LogWarning("Formatted from configuration");
+        }
+
+        var file = Assert.Single(Directory.GetFiles(folder, $"{application}-*{extension}"));
+        var text = await File.ReadAllTextAsync(file);
+        Assert.Contains(expected, text);
+        Assert.Contains("Formatted from configuration", text);
+    }
+
+    [Fact]
+    public async Task The_other_file_settings_are_read_from_configuration()
+    {
+        using var temp = new TempDirectory();
+        var folder = temp.Combine("settings");
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Logging:Ostrakon:File:Path"] = folder,
+                ["Logging:Ostrakon:File:FileName"] = "custom",
+                ["Logging:Ostrakon:File:FileExtension"] = ".txt",
+                ["Logging:Ostrakon:File:RetainDays"] = "30",
+                ["Logging:Ostrakon:File:MaxFileSizeBytes"] = "1048576",
+            })
+            .Build();
+
+        await using (var provider = Services(configuration, "Settings", temp).BuildServiceProvider())
+        {
+            provider.GetRequiredService<ILogger<ConfigurationTests>>().LogWarning("With settings");
+        }
+
+        var file = Assert.Single(Directory.GetFiles(folder));
+        Assert.Matches(@"custom-\d{8}\.txt$", file);
+        Assert.Contains("\"level\":\"Warning\"", await File.ReadAllTextAsync(file));
+    }
+
+    [Fact]
+    public async Task Invalid_settings_keep_their_default()
+    {
+        using var temp = new TempDirectory();
+        var folder = temp.Combine("invalid");
+        var application = "Invalid" + Guid.NewGuid().ToString("N");
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Logging:Ostrakon:File:Path"] = folder,
+                ["Logging:Ostrakon:File:Formatter"] = "Xml",
+                ["Logging:Ostrakon:File:RetainDays"] = "many",
+                ["Logging:Ostrakon:File:Unknown"] = "x",
+            })
+            .Build();
+
+        await using (var provider = Services(configuration, application, temp).BuildServiceProvider())
+        {
+            provider.GetRequiredService<ILogger<ConfigurationTests>>().LogWarning("Still written");
+        }
+
+        var file = Assert.Single(Directory.GetFiles(folder, $"{application}-*.jsonl"));
+        Assert.Contains("Still written", await File.ReadAllTextAsync(file));
+    }
+
+    [Fact]
     public async Task AddOstrakon_without_arguments_reads_the_section_inside_Logging()
     {
         using var temp = new TempDirectory();

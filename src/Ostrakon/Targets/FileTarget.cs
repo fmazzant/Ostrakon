@@ -60,6 +60,8 @@ public sealed class FileTarget : OstrakonTarget
     /// <inheritdoc />
     public override async ValueTask WriteAsync(IReadOnlyList<LogEntry> batch, CancellationToken ct)
     {
+        ReopenIfChangedOutside();
+
         foreach (var entry in batch)
         {
             var text = _line.GetStringBuilder().Clear();
@@ -70,7 +72,7 @@ public sealed class FileTarget : OstrakonTarget
             var size = s_utf8.GetByteCount(line);
 
             var writer = GetWriter(entry.Timestamp.ToLocalTime().DateTime.Date, size);
-            writer.Write(line);
+            await writer.WriteAsync(line.AsMemory(), ct).ConfigureAwait(false);
             _currentSize += size;
         }
 
@@ -120,6 +122,25 @@ public sealed class FileTarget : OstrakonTarget
         }
 
         return _writer!;
+    }
+
+    /// <summary>
+    /// Reopens the current file when another process emptied, shortened or deleted it, e.g. an editor
+    /// or a cleanup tool. The stream keeps its own write position, so writing on would fill the gap
+    /// up to that position with NUL bytes, or go to a file that no longer has a name.
+    /// </summary>
+    /// <remarks>Called between batches, when everything written so far has been flushed.</remarks>
+    private void ReopenIfChangedOutside()
+    {
+        if (_writer?.BaseStream is not FileStream stream || _currentPath is null)
+        {
+            return;
+        }
+
+        if (!File.Exists(_currentPath) || stream.Length < stream.Position)
+        {
+            Open(_currentDate, _currentIndex);
+        }
     }
 
     private void Open(DateTime date, int index)

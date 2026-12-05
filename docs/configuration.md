@@ -45,7 +45,7 @@ o.ToFile(f => { f.Path = "D:/logs"; f.RetainDays = 30; });
 
 ## From appsettings.json
 
-When `AddOstrakon()` is called without arguments, Ostrakon reads the `Logging:Ostrakon` section, the same place where the built-in providers keep their settings (`Logging:Console`, `Logging:EventLog`). Each key turns on a target, and its value is that target's only required parameter.
+When `AddOstrakon()` is called without arguments, Ostrakon reads the `Logging:Ostrakon` section, the same place where the built-in providers keep their settings (`Logging:Console`, `Logging:EventLog`). Each key turns on a target, and its value is that target's only required parameter. `File` and `Console` also accept an object with their settings, `Formatter` included.
 
 ```json
 {
@@ -61,8 +61,28 @@ When `AddOstrakon()` is called without arguments, Ostrakon reads the `Logging:Os
 
 | Key | Value | Same as |
 |---|---|---|
-| `File` | `true`, or the folder of the files | `ToFile()`, `ToFile(f => f.Path = value)` |
-| `Console` | `true` | `ToConsole()` |
+| `File` | `true`, the folder of the files, or an object with the [file settings](#file-target) | `ToFile()`, `ToFile(f => f.Path = value)`, `ToFile(f => ...)` |
+| `Console` | `true`, or an object with the [console settings](#console-target) | `ToConsole()`, `ToConsole(c => ...)` |
+
+The object form takes the same names as the options in code. `Formatter` is `JsonLines` or `PlainText`:
+
+```json
+{
+  "Logging": {
+    "Ostrakon": {
+      "File": {
+        "Path": "D:/logs",
+        "Formatter": "PlainText",
+        "RetainDays": 30,
+        "MaxFileSizeBytes": 52428800
+      },
+      "Console": { "Formatter": "JsonLines" }
+    }
+  }
+}
+```
+
+With `"Formatter": "PlainText"` the files get the `.log` extension, unless `FileExtension` says otherwise. A setting with an unknown name or an invalid value keeps its default and is reported in the self-log. A custom formatter can only be set in code.
 
 A key set to `false` is skipped. Unknown keys and keys without a value are ignored and reported in the [self-log](architecture.md#reliability). Target packages register their own key (for example `"Cosmos": "AccountEndpoint=..."`), see [Targets](targets.md).
 

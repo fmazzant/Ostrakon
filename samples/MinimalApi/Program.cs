@@ -1,10 +1,12 @@
+using Mafesoft.Logging.Ostrakon;
 using MinimalApi;
+using System.Runtime.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // The one line. Targets come from the "Logging:Ostrakon" section of appsettings.json;
 // without that section, logs go to JSON Lines files in ./logs.
-builder.Logging.AddOstrakon();
+builder.Logging.AddOstrakon(o => o.ToFile(f => f.Formatter = OstrakonFormatters.PlainText));
 
 var app = builder.Build();
 
@@ -32,9 +34,18 @@ app.MapPost("/orders", (string customer, ILogger<Program> logger) =>
     return Results.Created($"/orders/{orderId}", new { orderId, customer });
 });
 
-app.MapGet("/orders/{id:int}", (int id, ILogger<Program> logger) =>
+app.MapGet("/orders/{id:int}", async (int id, ILogger<Program> logger) =>
 {
     OrderLog.OrderRead(logger, id);
+
+    // Scope values are added to every entry logged inside the scope.
+    using (logger.BeginScope(new Dictionary<string, object?> { ["id"] = id }))
+    {
+        logger.LogInformation("Order {OrderId} get", id);
+        await Task.Delay(1000); // Simulate some work
+        logger.LogDebug("Order {OrderId} queued for shipping", id);
+    }
+
     return Results.Ok(new { orderId = id, status = "Shipped" });
 });
 

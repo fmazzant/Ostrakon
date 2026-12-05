@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using Mafesoft.Logging.Ostrakon.Pipeline;
 using Microsoft.Extensions.Configuration;
 
@@ -6,8 +7,9 @@ namespace Mafesoft.Logging.Ostrakon;
 
 /// <summary>
 /// Reads the <c>Logging:Ostrakon</c> configuration section, where each key turns on a target and its value
-/// is that target's only required parameter. The <c>LogLevel</c> key keeps its standard meaning:
-/// level filters that apply to Ostrakon only.
+/// is that target's only required parameter. <c>File</c> and <c>Console</c> also accept an object with their
+/// settings, such as <c>"File": { "Path": "D:/logs", "Formatter": "PlainText" }</c>. The <c>LogLevel</c> key
+/// keeps its standard meaning: level filters that apply to Ostrakon only.
 /// </summary>
 /// <remarks>
 /// Keys come from an explicit registry instead of reflection, so configuration works with
@@ -18,7 +20,7 @@ namespace Mafesoft.Logging.Ostrakon;
 /// "Logging": {
 ///   "LogLevel": { "Default": "Information" },
 ///   "Ostrakon": {
-///     "File": true,
+///     "File": { "Path": "D:/logs", "Formatter": "PlainText", "RetainDays": 30 },
 ///     "Console": true
 ///   }
 /// }
@@ -32,15 +34,19 @@ public static class OstrakonConfiguration
     // Reserved by Microsoft.Extensions.Logging for level filters (Logging:Ostrakon:LogLevel).
     private const string LogLevelKey = "LogLevel";
 
-    private static readonly ConcurrentDictionary<string, Action<OstrakonBuilder, string>> s_keys =
+    private static readonly ConcurrentDictionary<string, Action<OstrakonBuilder, IConfigurationSection>> s_keys =
         new(StringComparer.OrdinalIgnoreCase);
 
     static OstrakonConfiguration()
     {
-        // "File": true, or the folder for the log files.
-        RegisterKey("File", static (builder, value) =>
+        // "File": true, the folder for the log files, or an object with the file settings.
+        s_keys["File"] = static (builder, section) =>
         {
-            if (IsTrue(value))
+            if (section.Value is not { } value)
+            {
+                builder.ToFile(f => ApplyFileSettings(section, f));
+            }
+            else if (IsTrue(value))
             {
                 builder.ToFile();
             }
@@ -48,9 +54,20 @@ public static class OstrakonConfiguration
             {
                 builder.ToFile(f => f.Path = value);
             }
-        });
+        };
 
-        RegisterKey("Console", static (builder, _) => builder.ToConsole());
+        // "Console": true, or an object with the console settings.
+        s_keys["Console"] = static (builder, section) =>
+        {
+            if (section.Value is null)
+            {
+                builder.ToConsole(c => ApplyConsoleSettings(section, c));
+            }
+            else
+            {
+                builder.ToConsole();
+            }
+        };
     }
 
     /// <summary>
@@ -64,7 +81,17 @@ public static class OstrakonConfiguration
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentNullException.ThrowIfNull(apply);
-        s_keys[key] = apply;
+        s_keys[key] = (builder, section) =>
+        {
+            if (section.Value is { } value)
+            {
+                apply(builder, value);
+            }
+            else
+            {
+                SelfLog.Write($"Configuration key '{section.Path}' expects a value, not an object, and was ignored.");
+            }
+        };
     }
 
     /// <summary>Whether the section has keys for Ostrakon, besides the <c>LogLevel</c> filters.</summary>
@@ -79,7 +106,7 @@ public static class OstrakonConfiguration
         {
             var path = $"{SectionPath}:{child.Key}";
             var value = child.Value;
-            if (value is null)
+            if (value is null && !child.GetChildren().Any())
             {
                 SelfLog.Write($"Configuration key '{path}' has no value and was ignored.");
                 continue;
@@ -98,7 +125,7 @@ public static class OstrakonConfiguration
 
             try
             {
-                apply(builder, value);
+                apply(builder, child);
             }
             catch (Exception ex)
             {
@@ -111,4 +138,74 @@ public static class OstrakonConfiguration
         => section.GetChildren().Where(static c => !string.Equals(c.Key, LogLevelKey, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsTrue(string value) => bool.TryParse(value, out var result) && result;
+
+    // Settings are read one by one instead of with the configuration binder, which needs reflection.
+    // A setting with an unknown name or an invalid value is reported and the default is kept.
+    private static void ApplyFileSettings(IConfigurationSection section, FileTargetOptions options)
+    {
+        foreach (var setting in section.GetChildren())
+        {
+            var value = setting.Value;
+            switch (setting.Key.ToUpperInvariant())
+            {
+                case "PATH" when !string.IsNullOrWhiteSpace(value):
+                    options.Path = value;
+                    continue;
+                case "FILENAME" when !string.IsNullOrWhiteSpace(value):
+                    options.FileName = value;
+                    continue;
+                case "FILEEXTENSION" when !string.IsNullOrWhiteSpace(value):
+                    options.FileExtension = value;
+                    continue;
+                case "RETAINDAYS" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days):
+                    options.RetainDays = days;
+                    continue;
+                case "MAXFILESIZEBYTES" when long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var bytes):
+                    options.MaxFileSizeBytes = bytes;
+                    continue;
+                case "FORMATTER" when TryGetFormatter(value, out var formatter):
+                    options.Formatter = formatter;
+                    continue;
+            }
+
+            ReportInvalidSetting(setting);
+        }
+    }
+
+    private static void ApplyConsoleSettings(IConfigurationSection section, ConsoleTargetOptions options)
+    {
+        foreach (var setting in section.GetChildren())
+        {
+            if (string.Equals(setting.Key, "Formatter", StringComparison.OrdinalIgnoreCase)
+                && TryGetFormatter(setting.Value, out var formatter))
+            {
+                options.Formatter = formatter;
+                continue;
+            }
+
+            ReportInvalidSetting(setting);
+        }
+    }
+
+    /// <summary>The built-in formatters by name: <c>JsonLines</c> or <c>PlainText</c>, case ignored.</summary>
+    private static bool TryGetFormatter(string? name, out IOstrakonFormatter formatter)
+    {
+        if (string.Equals(name, nameof(OstrakonFormatters.JsonLines), StringComparison.OrdinalIgnoreCase))
+        {
+            formatter = OstrakonFormatters.JsonLines;
+            return true;
+        }
+
+        if (string.Equals(name, nameof(OstrakonFormatters.PlainText), StringComparison.OrdinalIgnoreCase))
+        {
+            formatter = OstrakonFormatters.PlainText;
+            return true;
+        }
+
+        formatter = null!;
+        return false;
+    }
+
+    private static void ReportInvalidSetting(IConfigurationSection setting)
+        => SelfLog.Write($"Configuration key '{setting.Path}' has an unknown name or an invalid value '{setting.Value}' and was ignored; the default is kept.");
 }
