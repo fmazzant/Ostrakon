@@ -16,8 +16,8 @@ Serilog and NLog were born before .NET had a built-in logging system, and they s
 | Integration | Own logger, bridged to MEL | A plain MEL `ILoggerProvider` |
 | Levels and filters | Own configuration (MinimumLevel, overrides, rules) | Only the standard `Logging:LogLevel` |
 | Target configuration | Many options per target, often in a dedicated format | One required parameter, everything else defaults |
-| New sink | Library-specific interfaces and conventions | One method: `WriteAsync(batch)` |
-| Remote reliability | Depends on each sink | Same retry, circuit breaker and fallback for every target |
+| New target | Library-specific interfaces and conventions | One method: `WriteAsync(batch)` |
+| Remote reliability | Depends on each target | Same retry, circuit breaker and fallback for every target |
 
 ### Design principles
 
