@@ -53,8 +53,9 @@ public sealed class OstrakonBuilder
 
     /// <summary>Writes to a target built by a factory, for targets that need both parameters and services.</summary>
     /// <param name="factory">
-    /// Creates the target. It runs on Ostrakon's background thread before the first write,
-    /// so it may resolve services that themselves log (such as <c>HttpClient</c>).
+    /// Creates the target. It runs once, when the first entry is logged, so it may resolve
+    /// services that themselves log (such as <c>HttpClient</c>). Keep it quick: I/O belongs in
+    /// <see cref="OstrakonTarget.InitializeAsync"/>, which runs in the background.
     /// </param>
     /// <param name="minLevel">Only entries at this level or above reach the target.</param>
     public OstrakonBuilder To(Func<IServiceProvider, IOstrakonTarget> factory, LogLevel minLevel = LogLevel.Trace)

@@ -5,8 +5,9 @@ using Microsoft.Extensions.Configuration;
 namespace Mafesoft.Logging.Ostrakon;
 
 /// <summary>
-/// Reads the <c>Ostrakon</c> configuration section, where each key turns on a target and its value
-/// is that target's only required parameter.
+/// Reads the <c>Logging:Ostrakon</c> configuration section, where each key turns on a target and its value
+/// is that target's only required parameter. The <c>LogLevel</c> key keeps its standard meaning:
+/// level filters that apply to Ostrakon only.
 /// </summary>
 /// <remarks>
 /// Keys come from an explicit registry instead of reflection, so configuration works with
@@ -14,16 +15,22 @@ namespace Mafesoft.Logging.Ostrakon;
 /// </remarks>
 /// <example>
 /// <code>
-/// "Ostrakon": {
-///   "File": true,
-///   "Console": true
+/// "Logging": {
+///   "LogLevel": { "Default": "Information" },
+///   "Ostrakon": {
+///     "File": true,
+///     "Console": true
+///   }
 /// }
 /// </code>
 /// </example>
 public static class OstrakonConfiguration
 {
-    /// <summary>The name of the configuration section: <c>Ostrakon</c>.</summary>
-    public const string SectionName = "Ostrakon";
+    /// <summary>The configuration section, inside <c>Logging</c> like those of the other providers: <c>Logging:Ostrakon</c>.</summary>
+    public const string SectionPath = "Logging:Ostrakon";
+
+    // Reserved by Microsoft.Extensions.Logging for level filters (Logging:Ostrakon:LogLevel).
+    private const string LogLevelKey = "LogLevel";
 
     private static readonly ConcurrentDictionary<string, Action<OstrakonBuilder, string>> s_keys =
         new(StringComparer.OrdinalIgnoreCase);
@@ -47,7 +54,7 @@ public static class OstrakonConfiguration
     }
 
     /// <summary>
-    /// Registers a configuration key. When the key is present in the <c>Ostrakon</c> section
+    /// Registers a configuration key. When the key is present in the <c>Logging:Ostrakon</c> section
     /// (and is not <c>false</c>), <paramref name="apply"/> is called with its value.
     /// </summary>
     /// <example>
@@ -60,14 +67,21 @@ public static class OstrakonConfiguration
         s_keys[key] = apply;
     }
 
-    internal static void Apply(OstrakonBuilder builder, IConfigurationSection section)
+    /// <summary>Whether the section has keys for Ostrakon, besides the <c>LogLevel</c> filters.</summary>
+    internal static bool HasKeys(IConfiguration section) => Keys(section).Any();
+
+    /// <summary>Applies each key of the section to <paramref name="builder"/>.</summary>
+    /// <param name="builder">The builder that receives the targets.</param>
+    /// <param name="section">The content of <c>Logging:Ostrakon</c>.</param>
+    internal static void Apply(OstrakonBuilder builder, IConfiguration section)
     {
-        foreach (var child in section.GetChildren())
+        foreach (var child in Keys(section))
         {
+            var path = $"{SectionPath}:{child.Key}";
             var value = child.Value;
             if (value is null)
             {
-                SelfLog.Write($"Configuration key '{child.Path}' has no value and was ignored.");
+                SelfLog.Write($"Configuration key '{path}' has no value and was ignored.");
                 continue;
             }
 
@@ -78,7 +92,7 @@ public static class OstrakonConfiguration
 
             if (!s_keys.TryGetValue(child.Key, out var apply))
             {
-                SelfLog.Write($"Configuration key '{child.Path}' is unknown and was ignored. Is the target's package installed and registered?");
+                SelfLog.Write($"Configuration key '{path}' is unknown and was ignored. Is the target's package installed and registered?");
                 continue;
             }
 
@@ -88,10 +102,13 @@ public static class OstrakonConfiguration
             }
             catch (Exception ex)
             {
-                SelfLog.Write($"Configuration key '{child.Path}' could not be applied.", ex);
+                SelfLog.Write($"Configuration key '{path}' could not be applied.", ex);
             }
         }
     }
+
+    private static IEnumerable<IConfigurationSection> Keys(IConfiguration section)
+        => section.GetChildren().Where(static c => !string.Equals(c.Key, LogLevelKey, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsTrue(string value) => bool.TryParse(value, out var result) && result;
 }

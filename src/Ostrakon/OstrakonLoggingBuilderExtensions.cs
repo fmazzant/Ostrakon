@@ -3,6 +3,7 @@ using Mafesoft.Logging.Ostrakon.Pipeline;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Configuration;
 
 namespace Microsoft.Extensions.Logging;
 
@@ -12,7 +13,7 @@ namespace Microsoft.Extensions.Logging;
 public static class OstrakonLoggingBuilderExtensions
 {
     /// <summary>
-    /// Adds Ostrakon configured from the <c>Ostrakon</c> section of the application configuration.
+    /// Adds Ostrakon configured from the <c>Logging:Ostrakon</c> section of the application configuration.
     /// Each key in the section turns on a target; without the section, logs go to JSON Lines files in <c>./logs</c>.
     /// </summary>
     /// <example>
@@ -50,6 +51,9 @@ public static class OstrakonLoggingBuilderExtensions
                 return existing;
             }
         }
+
+        // Makes Logging:Ostrakon available to the provider (ILoggerProviderConfiguration).
+        logging.AddConfiguration();
 
         var builder = new OstrakonBuilder(logging.Services);
         logging.Services.AddSingleton(builder);

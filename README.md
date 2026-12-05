@@ -23,7 +23,7 @@ Serilog and NLog were born before .NET had a built-in logging system, and they s
 
 - **Plugs into the standard provider.** Application code keeps using `ILogger<T>` and never depends on Ostrakon.
 - **Conventions over configuration.** Every target works with its defaults; you only supply what is essential, such as a connection string.
-- **No duplicated configuration.** Log levels come from the standard `Logging:LogLevel` section. Ostrakon has no filtering system of its own.
+- **No duplicated configuration.** Log levels come from the standard `Logging:LogLevel` section, and targets from `Logging:Ostrakon` next to it. Ostrakon has no filtering system of its own.
 - **One main extension point.** Writing a new target means implementing one method.
 - **Never slow the application down.** Writes are asynchronous and batched, and targets are isolated from each other.
 
@@ -62,22 +62,24 @@ o.ToCosmos(conn, minLevel: LogLevel.Warning);
 
 ### Level 3: from appsettings.json, without touching code
 
-When `AddOstrakon()` is called without arguments, Ostrakon reads the `Ostrakon` section if it exists. Each key turns on a target, and its value is that target's only required parameter.
+When `AddOstrakon()` is called without arguments, Ostrakon reads the `Logging:Ostrakon` section if it exists, the same place where the built-in providers keep their settings (`Logging:Console`, `Logging:EventLog`). Each key turns on a target, and its value is that target's only required parameter.
 
 ```json
 {
   "Logging": {
-    "LogLevel": { "Default": "Information", "Microsoft": "Warning" }
-  },
-  "Ostrakon": {
-    "File": true,
-    "AzureTable": "DefaultEndpointsProtocol=https;AccountName=...",
-    "Cosmos": "AccountEndpoint=https://...;AccountKey=...",
-    "PostgreSql": "Host=db;Database=app;Username=...;Password=...",
-    "OpenTelemetry": "http://collector:4317"
+    "LogLevel": { "Default": "Information", "Microsoft": "Warning" },
+    "Ostrakon": {
+      "File": true,
+      "AzureTable": "DefaultEndpointsProtocol=https;AccountName=...",
+      "Cosmos": "AccountEndpoint=https://...;AccountKey=...",
+      "PostgreSql": "Host=db;Database=app;Username=...;Password=...",
+      "OpenTelemetry": "http://collector:4317"
+    }
   }
 }
 ```
+
+`LogLevel` inside the section keeps its standard meaning: level filters for Ostrakon only, for example `"Ostrakon": { "LogLevel": { "Default": "Warning" }, ... }` to keep Information entries out of Ostrakon's targets while other providers still get them.
 
 ## Packages
 
@@ -178,24 +180,30 @@ public abstract class OstrakonTarget : IOstrakonTarget, IAsyncDisposable
 Example: a target that posts errors to a webhook (Teams, Slack, ...):
 
 ```csharp
-public sealed class WebhookTarget(HttpClient http, string url) : IOstrakonTarget
+public sealed class WebhookTarget(HttpClient http, Uri url) : IOstrakonTarget
 {
     public async ValueTask WriteAsync(IReadOnlyList<LogEntry> batch, CancellationToken ct)
     {
-        foreach (var e in batch.Where(e => e.Level >= LogLevel.Error))
-            await http.PostAsJsonAsync(url, new { text = $"[{e.Category}] {e.Message}" }, ct);
+        // One request per batch: on failure Ostrakon retries the whole batch, nothing is sent twice
+        var text = string.Join('\n', batch.Select(e => $"[{e.Level}] {e.Category}: {e.Message}"));
+        using var response = await http.PostAsJsonAsync(url, new { text }, ct);
+        response.EnsureSuccessStatusCode();   // throwing asks Ostrakon to retry
     }
 }
 
 // An extension method makes it look like an official target
 public static class WebhookTargetExtensions
 {
-    public static OstrakonBuilder ToWebhook(this OstrakonBuilder b, string url)
-        => b.To(sp => new WebhookTarget(sp.GetRequiredService<HttpClient>(), url));
+    private static readonly HttpClient Http = new();
+
+    public static OstrakonBuilder ToWebhook(this OstrakonBuilder b, string url, LogLevel minLevel = LogLevel.Error)
+        => b.To(new WebhookTarget(Http, new Uri(url)), minLevel);
 }
 
 builder.Logging.AddOstrakon(o => o.ToFile().ToWebhook("https://..."));
 ```
+
+The level filter is the `minLevel` of the registration, not a `Where` inside the target. `samples/CustomTarget` is a runnable version, with a local receiver in place of Teams or Slack.
 
 Ways to register a target:
 
@@ -310,7 +318,7 @@ Ostrakon/
 ├── samples/
 │   ├── MinimalApi/                   # AddOstrakon() in one line
 │   ├── CustomTarget/                 # the WebhookTarget example
-│   └── MauiSample/                   # .NET MAUI app logging to the app data folder
+│   └── MauiSample/                   # .NET MAUI app (Android, iOS) logging to the app data folder
 └── docs/
 ```
 

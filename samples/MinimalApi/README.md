@@ -6,11 +6,14 @@ An ASP.NET Core Minimal API that logs with Ostrakon, set up with one line:
 builder.Logging.AddOstrakon();
 ```
 
-Targets come from the `Ostrakon` section of `appsettings.json`:
+Targets come from the `Logging:Ostrakon` section of `appsettings.json`:
 
 ```json
-"Ostrakon": {
-  "File": true
+"Logging": {
+  "LogLevel": { ... },
+  "Ostrakon": {
+    "File": true
+  }
 }
 ```
 
@@ -34,7 +37,7 @@ Logs are written to `logs/MinimalApi-{yyyyMMdd}.jsonl` in the application folder
 
 ## Try other targets
 
-Add keys to the `Ostrakon` section, no code changes needed:
+Add keys to the `Logging:Ostrakon` section, no code changes needed:
 
 ```json
 "Ostrakon": {
@@ -42,3 +45,5 @@ Add keys to the `Ostrakon` section, no code changes needed:
   "Console": true
 }
 ```
+
+`LogLevel` inside the section filters Ostrakon only: `"Ostrakon": { "LogLevel": { "Default": "Warning" }, "File": true }` writes warnings and errors to the files.

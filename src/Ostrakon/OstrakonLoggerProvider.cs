@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
 using Mafesoft.Logging.Ostrakon.Enrichers;
 using Mafesoft.Logging.Ostrakon.Pipeline;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Configuration;
 
 namespace Mafesoft.Logging.Ostrakon;
 
@@ -34,8 +34,10 @@ public sealed class OstrakonLoggerProvider : ILoggerProvider, ISupportExternalSc
         {
             // Applied to a separate builder so that the user's builder is never modified.
             var fromConfiguration = new OstrakonBuilder(builder.Services, builder.Options);
-            var section = services.GetService<IConfiguration>()?.GetSection(OstrakonConfiguration.SectionName);
-            if (section is not null && section.GetChildren().Any())
+            // Logging:Ostrakon, read like the sections of the built-in providers (Logging:Console, ...):
+            // it follows the Logging section wherever the application takes it from.
+            var section = services.GetService<ILoggerProviderConfiguration<OstrakonLoggerProvider>>()?.Configuration;
+            if (section is not null && OstrakonConfiguration.HasKeys(section))
             {
                 OstrakonConfiguration.Apply(fromConfiguration, section);
             }

@@ -9,9 +9,24 @@ public class ConfigurationTests
 {
     private static IConfigurationSection Section(params (string Key, string? Value)[] values)
         => new ConfigurationBuilder()
-            .AddInMemoryCollection(values.Select(v => new KeyValuePair<string, string?>($"Ostrakon:{v.Key}", v.Value)))
+            .AddInMemoryCollection(values.Select(v => new KeyValuePair<string, string?>($"Logging:Ostrakon:{v.Key}", v.Value)))
             .Build()
-            .GetSection(OstrakonConfiguration.SectionName);
+            .GetSection(OstrakonConfiguration.SectionPath);
+
+    /// <summary>A host-like setup: the Logging section is given to the logging builder.</summary>
+    private static ServiceCollection Services(IConfiguration configuration, string application, TempDirectory temp)
+    {
+        var services = new ServiceCollection();
+        services
+            .AddSingleton<IHostEnvironment>(new FakeHostEnvironment(application, "Test"))
+            .AddLogging(b =>
+            {
+                b.AddConfiguration(configuration.GetSection("Logging"));
+                b.AddOstrakon();
+                b.AddOstrakon(o => TestLogging.UseTestDefaults(o, temp));
+            });
+        return services;
+    }
 
     private static OstrakonBuilder Apply(IConfigurationSection section)
     {
@@ -31,6 +46,15 @@ public class ConfigurationTests
     [Fact]
     public void Unknown_keys_and_sections_without_value_are_ignored()
         => Assert.Single(Apply(Section(("Unknown", "x"), ("Nested:Child", "y"), ("Console", "true"))).Targets);
+
+    [Fact]
+    public void LogLevel_is_left_to_the_level_filters()
+    {
+        var section = Section(("LogLevel:Default", "Warning"), ("Console", "true"));
+
+        Assert.Single(Apply(section).Targets);
+        Assert.False(OstrakonConfiguration.HasKeys(Section(("LogLevel:Default", "Warning"))));
+    }
 
     [Fact]
     public void Keys_are_case_insensitive()
@@ -68,24 +92,15 @@ public class ConfigurationTests
     }
 
     [Fact]
-    public async Task AddOstrakon_without_arguments_reads_the_section()
+    public async Task AddOstrakon_without_arguments_reads_the_section_inside_Logging()
     {
         using var temp = new TempDirectory();
         var folder = temp.Combine("configured");
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Ostrakon:File"] = folder })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Logging:Ostrakon:File"] = folder })
             .Build();
 
-        var services = new ServiceCollection()
-            .AddSingleton<IConfiguration>(configuration)
-            .AddSingleton<IHostEnvironment>(new FakeHostEnvironment("Configured", "Test"))
-            .AddLogging(b =>
-            {
-                b.AddOstrakon();
-                b.AddOstrakon(o => TestLogging.UseTestDefaults(o, temp));
-            });
-
-        await using (var provider = services.BuildServiceProvider())
+        await using (var provider = Services(configuration, "Configured", temp).BuildServiceProvider())
         {
             provider.GetRequiredService<ILogger<ConfigurationTests>>().LogWarning("From configuration");
         }
@@ -95,20 +110,58 @@ public class ConfigurationTests
     }
 
     [Fact]
+    public async Task LogLevel_inside_the_section_filters_Ostrakon_only()
+    {
+        using var temp = new TempDirectory();
+        var folder = temp.Combine("filtered");
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Logging:LogLevel:Default"] = "Information",
+                ["Logging:Ostrakon:LogLevel:Default"] = "Warning",
+                ["Logging:Ostrakon:File"] = folder,
+            })
+            .Build();
+
+        await using (var provider = Services(configuration, "Filtered", temp).BuildServiceProvider())
+        {
+            var logger = provider.GetRequiredService<ILogger<ConfigurationTests>>();
+            logger.LogInformation("Below the Ostrakon level");
+            logger.LogWarning("At the Ostrakon level");
+        }
+
+        var text = await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(folder, "Filtered-*.jsonl")));
+        Assert.Contains("At the Ostrakon level", text);
+        Assert.DoesNotContain("Below the Ostrakon level", text);
+    }
+
+    [Fact]
+    public async Task A_top_level_Ostrakon_section_is_not_read()
+    {
+        using var temp = new TempDirectory();
+        var folder = temp.Combine("top-level");
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Ostrakon:File"] = folder })
+            .Build();
+
+        var application = "TopLevel" + Guid.NewGuid().ToString("N");
+        await using (var provider = Services(configuration, application, temp).BuildServiceProvider())
+        {
+            provider.GetRequiredService<ILogger<ConfigurationTests>>().LogWarning("Not from the top-level section");
+        }
+
+        Assert.False(Directory.Exists(folder));
+        DeleteDefaultFiles(application);
+    }
+
+    [Fact]
     public async Task AddOstrakon_without_arguments_or_section_writes_files_in_logs()
     {
         using var temp = new TempDirectory();
         var application = "ZeroConfig" + Guid.NewGuid().ToString("N");
         var folder = Path.Combine(AppContext.BaseDirectory, "logs");
 
-        var services = new ServiceCollection()
-            .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
-            .AddSingleton<IHostEnvironment>(new FakeHostEnvironment(application, "Test"))
-            .AddLogging(b =>
-            {
-                b.AddOstrakon();
-                b.AddOstrakon(o => TestLogging.UseTestDefaults(o, temp));
-            });
+        var services = Services(new ConfigurationBuilder().Build(), application, temp);
 
         try
         {
@@ -122,10 +175,17 @@ public class ConfigurationTests
         }
         finally
         {
-            foreach (var file in Directory.Exists(folder) ? Directory.GetFiles(folder, $"{application}-*") : [])
-            {
-                File.Delete(file);
-            }
+            DeleteDefaultFiles(application);
+        }
+    }
+
+    /// <summary>Removes the files written to the default folder, <c>./logs</c>.</summary>
+    private static void DeleteDefaultFiles(string application)
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "logs");
+        foreach (var file in Directory.Exists(folder) ? Directory.GetFiles(folder, $"{application}-*") : [])
+        {
+            File.Delete(file);
         }
     }
 }

@@ -1,6 +1,6 @@
 # MauiSample
 
-A .NET MAUI app (Android, iOS, Mac Catalyst, Windows) that logs with Ostrakon through the standard `ILogger`.
+A .NET MAUI app for Android and iOS that logs with Ostrakon through the standard `ILogger`.
 
 ```csharp
 var logFolder = Path.Combine(FileSystem.AppDataDirectory, "logs");
@@ -34,7 +34,8 @@ Requires the .NET MAUI workload for the SDK pinned in `global.json`:
 
 ```bash
 dotnet workload restore samples/MauiSample/MauiSample.csproj
-dotnet build samples/MauiSample -f net10.0-windows10.0.19041.0
+dotnet build samples/MauiSample -t:Run -f net10.0-android   # on a running emulator or device
+dotnet build samples/MauiSample -t:Run -f net10.0-ios       # on a Mac, or from Windows with a paired Mac
 ```
 
-On Windows the log file is in `%LOCALAPPDATA%\User Name\com.mafesoft.ostrakon.mauisample\Data\logs`.
+The log files are in the app's private data folder: `/data/data/com.mafesoft.ostrakon.mauisample/files/logs` on Android, `Library/logs` inside the app container on iOS. The "Flush and show the log file" button shows the exact path.

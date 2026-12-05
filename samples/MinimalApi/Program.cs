@@ -2,7 +2,7 @@ using MinimalApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// The one line. Targets come from the "Ostrakon" section of appsettings.json;
+// The one line. Targets come from the "Logging:Ostrakon" section of appsettings.json;
 // without that section, logs go to JSON Lines files in ./logs.
 builder.Logging.AddOstrakon();
 
