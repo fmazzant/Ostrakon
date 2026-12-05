@@ -1,0 +1,92 @@
+# Configuration
+
+Ostrakon is configured in one of two ways: in code with `AddOstrakon(o => ...)`, or from the `Logging:Ostrakon` section of the configuration with `AddOstrakon()`. Both can be combined: later calls add to the same builder.
+
+Log levels never belong to Ostrakon: they come from the standard `Logging:LogLevel` section, like for every other provider.
+
+## Zero configuration
+
+```csharp
+builder.Logging.AddOstrakon();
+```
+
+Without a `Logging:Ostrakon` section, logs go to JSON Lines files in `./logs`, rolled daily or at 10 MB and kept for 7 days. Relative paths are resolved against the application's base directory, not the current directory, so services and scheduled tasks don't write into a system folder.
+
+## In code
+
+```csharp
+builder.Logging.AddOstrakon(o => o
+    .ToFile()
+    .ToConsole(minLevel: LogLevel.Warning));
+```
+
+Every `To...` method accepts an optional `minLevel`: only entries at that level or above reach the target. It filters on top of `Logging:LogLevel`, it does not replace it.
+
+### File target
+
+| Option | Default | Description |
+|---|---|---|
+| `Path` | `logs` | Folder of the files; relative to the application's base directory |
+| `FileName` | application name | First part of the file names: `{FileName}-{yyyyMMdd}.jsonl` |
+| `FileExtension` | `.jsonl` for JSON Lines, `.log` otherwise | |
+| `RetainDays` | 7 | Older files are deleted; zero or less keeps every file |
+| `MaxFileSizeBytes` | 10 MB | A new file is started when the current one would exceed it; zero or less: no limit |
+| `Formatter` | `OstrakonFormatters.JsonLines` | Or `OstrakonFormatters.PlainText`, or your own |
+
+```csharp
+o.ToFile(f => { f.Path = "D:/logs"; f.RetainDays = 30; });
+```
+
+### Console target
+
+| Option | Default | Description |
+|---|---|---|
+| `Formatter` | `OstrakonFormatters.PlainText` | Readable single-line entries; `JsonLines` for log collectors |
+
+## From appsettings.json
+
+When `AddOstrakon()` is called without arguments, Ostrakon reads the `Logging:Ostrakon` section, the same place where the built-in providers keep their settings (`Logging:Console`, `Logging:EventLog`). Each key turns on a target, and its value is that target's only required parameter.
+
+```json
+{
+  "Logging": {
+    "LogLevel": { "Default": "Information", "Microsoft": "Warning" },
+    "Ostrakon": {
+      "File": true,
+      "Console": true
+    }
+  }
+}
+```
+
+| Key | Value | Same as |
+|---|---|---|
+| `File` | `true`, or the folder of the files | `ToFile()`, `ToFile(f => f.Path = value)` |
+| `Console` | `true` | `ToConsole()` |
+
+A key set to `false` is skipped. Unknown keys and keys without a value are ignored and reported in the [self-log](architecture.md#reliability). Target packages register their own key (for example `"Cosmos": "AccountEndpoint=..."`), see [Targets](targets.md).
+
+`LogLevel` inside the section keeps its standard meaning: level filters for Ostrakon only. For example, `"Ostrakon": { "LogLevel": { "Default": "Warning" }, ... }` keeps Information entries out of Ostrakon's targets while other providers still get them.
+
+## Pipeline options
+
+The defaults suit most applications; change them with `Configure`:
+
+```csharp
+builder.Logging.AddOstrakon(o => o
+    .Configure(x => x.FallbackPath = "/var/log/myapp/fallback")
+    .ToFile());
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `BatchSize` | 100 | Maximum entries per batch |
+| `BatchInterval` | 2 s | Maximum time an entry waits before its batch is sent |
+| `QueueCapacity` | 10,000 | Entries held in memory; see [queue full](architecture.md#defaults) |
+| `TargetBufferCapacity` | 100 | Batches each target can hold while busy; beyond it, batches go to the fallback file |
+| `RetryAttempts` | 3 | Retries after a failed write |
+| `RetryBaseDelay` | 500 ms | Delay before the first retry; it doubles at each attempt |
+| `CircuitBreakerThreshold` | 5 | Consecutive failed batches that open a target's circuit |
+| `CircuitBreakerDuration` | 30 s | How long an open circuit sends batches straight to the fallback file |
+| `FallbackPath` | `logs/fallback` | Batches that could not be written, and Ostrakon's own errors |
+| `ShutdownTimeout` | 5 s | How long shutdown waits for pending entries |
