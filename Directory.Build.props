@@ -8,4 +8,11 @@
     <Company>Mafesoft</Company>
     <Copyright>Copyright (c) Federico Mazzanti</Copyright>
   </PropertyGroup>
+
+  <!-- Version: always major.minor.patch. Packages, assemblies and samples share it. -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <!-- Keep the informational version as 1.0.0, without the "+commit" suffix the SDK appends. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
 </Project>
