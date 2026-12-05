@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FileTarget` (`ToFile()`): JSON Lines or plain text files, one per day, rolled at the size limit, deleted after the
   retention period, shared for reading while the application runs. `SplitByLevel` writes separate error, warning
   and info files. ([#14](https://github.com/fmazzant/Ostrakon/issues/14))
+- `OstrakonFormatters.JsonIndented` (`"Formatter": "JsonIndented"`): the JSON object of an entry indented, a field per
+  line, with an empty line after it, in `.json` files; for reading, not for tools that expect JSON Lines.
 - `ConsoleTarget` (`ToConsole()`).
 - Zero-config `AddOstrakon()`: targets from the `Logging:Ostrakon` section of the configuration; `File` and `Console`
   also accept an object with their settings, `Formatter` included. Without the section, logs go to JSON Lines files

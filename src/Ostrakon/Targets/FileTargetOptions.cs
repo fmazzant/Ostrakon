@@ -15,7 +15,7 @@ public sealed class FileTargetOptions
     /// <summary>The first part of the file names. Default: the application name.</summary>
     public string? FileName { get; set; }
 
-    /// <summary>The file extension. Default: <c>.jsonl</c> for JSON Lines, <c>.log</c> for other formats.</summary>
+    /// <summary>The file extension. Default: <c>.jsonl</c> for JSON Lines, <c>.json</c> for indented JSON, <c>.log</c> for other formats.</summary>
     public string? FileExtension { get; set; }
 
     /// <summary>Files older than this many days are deleted. Zero or less keeps every file. Default: 7.</summary>
@@ -31,6 +31,9 @@ public sealed class FileTargetOptions
     /// </summary>
     public bool SplitByLevel { get; set; }
 
-    /// <summary>The text format. Default: <see cref="OstrakonFormatters.JsonLines"/>.</summary>
+    /// <summary>
+    /// The text format. Default: <see cref="OstrakonFormatters.JsonLines"/>; also <see cref="OstrakonFormatters.JsonIndented"/>
+    /// and <see cref="OstrakonFormatters.PlainText"/>.
+    /// </summary>
     public IOstrakonFormatter Formatter { get; set; } = OstrakonFormatters.JsonLines;
 }

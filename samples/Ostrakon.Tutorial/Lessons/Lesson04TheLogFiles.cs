@@ -3,8 +3,8 @@ using Microsoft.Extensions.Logging;
 namespace Mafesoft.Logging.Ostrakon.Tutorial.Lessons;
 
 /// <summary>
-/// Chapter 4: the file target: the names of the files, plain text, a file per group of levels, a new file at the
-/// size limit, the old files deleted.
+/// Chapter 4: the file target: the names of the files, plain text, indented JSON, a file per group of levels, a new
+/// file at the size limit, the old files deleted.
 /// </summary>
 public sealed class Lesson04TheLogFiles : ILesson
 {
@@ -28,7 +28,7 @@ public sealed class Lesson04TheLogFiles : ILesson
         File.SetLastWriteTime(yesterday, DateTime.Now.AddDays(-1));
         output.WriteLine($"retained/ before: {string.Join(", ", folder.Files("retained"))}");
 
-        // 2. Four file targets, each in a folder of its own. Every target gets every entry.
+        // 2. Five file targets, each in a folder of its own. Every target gets every entry.
         await using (var logging = LessonLogging.Create(l => l.AddOstrakon(o => o
             .Configure(x => x.FallbackPath = folder.Fallback)
             .ToFile(f =>
@@ -36,6 +36,12 @@ public sealed class Lesson04TheLogFiles : ILesson
                 f.Path = In("plain");
                 f.FileName = "shop";
                 f.Formatter = OstrakonFormatters.PlainText;     // readable lines, .log
+            })
+            .ToFile(f =>
+            {
+                f.Path = In("indented");
+                f.FileName = "shop";
+                f.Formatter = OstrakonFormatters.JsonIndented;  // a field per line, .json
             })
             .ToFile(f =>
             {
@@ -79,21 +85,51 @@ public sealed class Lesson04TheLogFiles : ILesson
             }
         }
 
-        // 4. One file per group of levels, each rolled on its own.
+        // 4. Indented JSON: the first entry as the file holds it, then how many entries the file has.
+        //    The lesson hides the values that change from a run or a machine to another.
+        output.WriteLine("indented/:");
+        foreach (var file in folder.Files("indented"))
+        {
+            output.WriteLine($"  {file}");
+            var lines = folder.Lines(Path.Combine("indented", file));
+            foreach (var line in lines.TakeWhile(l => l.Length > 0))
+            {
+                output.WriteLine($"    {Hide(line)}");
+            }
+
+            output.WriteLine($"    … {lines.Count(l => l.Length == 0)} entries, each followed by an empty line");
+        }
+
+        // 5. One file per group of levels, each rolled on its own.
         output.WriteLine("split/:");
         foreach (var file in folder.Files("split"))
         {
             output.WriteLine($"  {file}  {folder.Lines(Path.Combine("split", file)).Length} lines");
         }
 
-        // 5. The size limit: a new file, numbered, on the same day.
+        // 6. The size limit: a new file, numbered, on the same day.
         output.WriteLine("rolled/:");
         foreach (var file in folder.Files("rolled"))
         {
             output.WriteLine($"  {file}  {folder.Lines(Path.Combine("rolled", file)).Length} lines");
         }
 
-        // 6. At the start the target deleted its own expired files, and only those.
+        // 7. At the start the target deleted its own expired files, and only those.
         output.WriteLine($"retained/ after: {string.Join(", ", folder.Files("retained"))}");
+    }
+
+    private static readonly string[] s_hidden = ["\"timestamp\"", "\"MachineName\"", "\"Application\"", "\"Environment\""];
+
+    /// <summary><c>"timestamp": "2026-…"</c> as <c>"timestamp": "…"</c>, and so the properties of the built-in enrichers.</summary>
+    private static string Hide(string line)
+    {
+        var name = line.TrimStart();
+        if (!s_hidden.Any(h => name.StartsWith(h + ":", StringComparison.Ordinal)))
+        {
+            return line;
+        }
+
+        var colon = line.IndexOf(':', StringComparison.Ordinal);
+        return line[..(colon + 1)] + " \"…\"" + (line.EndsWith(',') ? "," : "");
     }
 }

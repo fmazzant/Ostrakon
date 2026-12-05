@@ -40,7 +40,7 @@ public interface IOstrakonFormatter
 }
 ```
 
-Two come with Ostrakon: `OstrakonFormatters.JsonLines`, the default of the files, and `OstrakonFormatters.PlainText`, the default of the console ([chapter 4](04-the-log-files.md) shows both). A formatter of your own is set in code; it is used from the background, by one target at a time but possibly by several targets at once, so it must keep no state between calls.
+Three come with Ostrakon: `OstrakonFormatters.JsonLines`, the default of the files, `OstrakonFormatters.PlainText`, the default of the console, and `OstrakonFormatters.JsonIndented`, JSON a field per line ([chapter 4](04-the-log-files.md) shows them). A formatter of your own is set in code; it is used from the background, by one target at a time but possibly by several targets at once, so it must keep no state between calls.
 
 ```csharp
 o.ToFile(f =>

@@ -43,7 +43,9 @@ public sealed class FileTarget : OstrakonTarget
         _prefix = OstrakonPaths.SafeFileName(
             _options.FileName ?? applicationName ?? ApplicationEnricher.ApplicationName(null) ?? "app");
         _extension = NormalizeExtension(_options.FileExtension)
-            ?? (ReferenceEquals(_options.Formatter, OstrakonFormatters.JsonLines) ? ".jsonl" : ".log");
+            ?? (ReferenceEquals(_options.Formatter, OstrakonFormatters.JsonLines) ? ".jsonl"
+                : ReferenceEquals(_options.Formatter, OstrakonFormatters.JsonIndented) ? ".json"
+                : ".log");
         _files = _options.SplitByLevel
             ? [new LogFile(this, "-error"), new LogFile(this, "-warning"), new LogFile(this, "-info")]
             : [new LogFile(this, "")];

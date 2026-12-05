@@ -8,7 +8,7 @@
 Simple, near-zero-config logging for .NET: a `Microsoft.Extensions.Logging` provider with an asynchronous, batched
 pipeline and pluggable targets. The application keeps logging with `ILogger<T>`; Ostrakon writes the entries in the
 background, with retries, a circuit breaker and a fallback file for every target. Levels come from the standard
-`Logging:LogLevel`, targets from `Logging:Ostrakon` next to it. Includes the file target (JSON Lines or plain text, a
+`Logging:LogLevel`, targets from `Logging:Ostrakon` next to it. Includes the file target (JSON Lines, indented JSON or plain text, a
 file a day, size limit, retention, a file per group of levels) and the console target. Native AOT and trimming ready.
 
 Target framework: .NET 10.

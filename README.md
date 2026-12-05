@@ -73,7 +73,7 @@ covers the same scenarios with far less configuration:
 | Configuration in `appsettings.json` | Each key of `Logging:Ostrakon` turns on a target, its value the one required parameter; code and configuration together. See [Configuration](#configuration) |
 | Standard levels | `Logging:LogLevel` as for every provider, `Logging:Ostrakon:LogLevel` for Ostrakon only, a `minLevel` per target. See [tutorial chapter 2](docs/tutorial/02-levels-and-filters.md) |
 | Structured entries | Message, template, arguments as typed properties, scopes, the whole exception, event ids, `[LoggerMessage]`. See [chapter 3](docs/tutorial/03-what-an-entry-carries.md) |
-| Log files | JSON Lines or plain text, a file a day, a new one at the size limit, old files deleted, a file per group of levels, readable while written. See [chapter 4](docs/tutorial/04-the-log-files.md) |
+| Log files | JSON Lines, indented JSON or plain text, a file a day, a new one at the size limit, old files deleted, a file per group of levels, readable while written. See [chapter 4](docs/tutorial/04-the-log-files.md) |
 | Asynchronous and batched | Only building the entry runs on the calling thread; batches of 100 entries or 2 seconds; a flush at shutdown. See [How it works](#how-it-works) |
 | Reliability for every target | Retries with backoff, circuit breaker, a fallback file, targets isolated from each other, a self-log for Ostrakon's own errors. See [chapter 7](docs/tutorial/07-when-a-target-fails.md) |
 | Trace correlation | `TraceId` and `SpanId` from `Activity.Current` on every entry. See [chapter 10](docs/tutorial/10-traces-and-spans.md) |

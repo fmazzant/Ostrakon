@@ -224,12 +224,18 @@ public static class OstrakonConfiguration
         }
     }
 
-    /// <summary>The built-in formatters by name: <c>JsonLines</c> or <c>PlainText</c>, case ignored.</summary>
+    /// <summary>The built-in formatters by name: <c>JsonLines</c>, <c>JsonIndented</c> or <c>PlainText</c>, case ignored.</summary>
     private static bool TryGetFormatter(string? name, out IOstrakonFormatter formatter)
     {
         if (string.Equals(name, nameof(OstrakonFormatters.JsonLines), StringComparison.OrdinalIgnoreCase))
         {
             formatter = OstrakonFormatters.JsonLines;
+            return true;
+        }
+
+        if (string.Equals(name, nameof(OstrakonFormatters.JsonIndented), StringComparison.OrdinalIgnoreCase))
+        {
+            formatter = OstrakonFormatters.JsonIndented;
             return true;
         }
 

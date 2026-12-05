@@ -7,8 +7,9 @@ using Microsoft.Extensions.Logging;
 namespace Mafesoft.Logging.Ostrakon.Formatting;
 
 /// <summary>
-/// Writes an entry as a single-line JSON object, with <see cref="Utf8JsonWriter"/> only:
-/// no reflection, so it works with trimming and Native AOT.
+/// Writes an entry as a JSON object, with <see cref="Utf8JsonWriter"/> only: no reflection, so it works with
+/// trimming and Native AOT. On a single line (JSON Lines, the default), or indented, one field per line and
+/// an empty line after the object, to be read by a person.
 /// </summary>
 /// <example>
 /// <code>
@@ -16,9 +17,9 @@ namespace Mafesoft.Logging.Ostrakon.Formatting;
 ///  "message":"Order 42 created","template":"Order {OrderId} created","properties":{"OrderId":42}}
 /// </code>
 /// </example>
-internal sealed class JsonLinesFormatter : IOstrakonFormatter
+internal sealed class JsonLinesFormatter(bool indented = false) : IOstrakonFormatter
 {
-    private static readonly JsonWriterOptions s_options = new()
+    private static readonly JsonWriterOptions s_lineOptions = new()
     {
         // Logs are not embedded in HTML: keep characters such as accents and quotes readable.
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
@@ -26,21 +27,41 @@ internal sealed class JsonLinesFormatter : IOstrakonFormatter
         SkipValidation = true,
     };
 
+    private static readonly JsonWriterOptions s_indentedOptions = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Indented = true,
+        NewLine = "\n",   // the same line terminator the file target writes, on every system
+        SkipValidation = true,
+    };
+
     [ThreadStatic]
     private static ArrayBufferWriter<byte>? t_buffer;
 
+    // One writer per layout: the options of a Utf8JsonWriter cannot change after it is created.
     [ThreadStatic]
-    private static Utf8JsonWriter? t_json;
+    private static Utf8JsonWriter? t_lineJson;
+
+    [ThreadStatic]
+    private static Utf8JsonWriter? t_indentedJson;
 
     public void Format(LogEntry entry, TextWriter writer)
     {
         var buffer = t_buffer ??= new ArrayBufferWriter<byte>(1024);
         buffer.ResetWrittenCount();
 
-        var json = t_json;
+        var json = indented ? t_indentedJson : t_lineJson;
         if (json is null)
         {
-            t_json = json = new Utf8JsonWriter(buffer, s_options);
+            json = new Utf8JsonWriter(buffer, indented ? s_indentedOptions : s_lineOptions);
+            if (indented)
+            {
+                t_indentedJson = json;
+            }
+            else
+            {
+                t_lineJson = json;
+            }
         }
         else
         {
@@ -62,11 +83,18 @@ internal sealed class JsonLinesFormatter : IOstrakonFormatter
             ArrayPool<char>.Shared.Return(chars);
         }
 
+        // Indented: an empty line after the object, so the entries stand apart; the caller ends the line.
+        if (indented)
+        {
+            writer.Write('\n');
+        }
+
         // Don't keep large buffers alive on pool threads after an unusually big entry.
         if (buffer.Capacity > 64 * 1024)
         {
             t_buffer = null;
-            t_json = null;
+            t_lineJson = null;
+            t_indentedJson = null;
         }
     }
 

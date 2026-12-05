@@ -30,11 +30,11 @@ Every `To...` method accepts an optional `minLevel`: only entries at that level 
 |---|---|---|
 | `Path` | `logs` | Folder of the files; relative to the application's base directory |
 | `FileName` | application name | First part of the file names: `{FileName}-{yyyyMMdd}.jsonl` |
-| `FileExtension` | `.jsonl` for JSON Lines, `.log` otherwise | |
+| `FileExtension` | `.jsonl` for JSON Lines, `.json` for indented JSON, `.log` otherwise | |
 | `RetainDays` | 7 | Older files are deleted; zero or less keeps every file |
 | `MaxFileSizeBytes` | 10 MB | A new file is started when the current one would exceed it; zero or less: no limit |
 | `SplitByLevel` | `false` | One file per group of levels: `{FileName}-{yyyyMMdd}-error` (Error, Critical), `-warning` (Warning), `-info` (Information, Debug, Trace); each rolled and retained on its own |
-| `Formatter` | `OstrakonFormatters.JsonLines` | Or `OstrakonFormatters.PlainText`, or your own |
+| `Formatter` | `OstrakonFormatters.JsonLines` | Or `OstrakonFormatters.PlainText`, `OstrakonFormatters.JsonIndented` (a field per line, not JSON Lines), or your own |
 
 ```csharp
 o.ToFile(f => { f.Path = "D:/logs"; f.RetainDays = 30; });
@@ -68,7 +68,7 @@ When `AddOstrakon()` is called without arguments, Ostrakon reads the `Logging:Os
 | `File` | `true`, the folder of the files, or an object with the [file settings](#file-target) | `ToFile()`, `ToFile(f => f.Path = value)`, `ToFile(f => ...)` |
 | `Console` | `true`, or an object with the [console settings](#console-target) | `ToConsole()`, `ToConsole(c => ...)` |
 
-The object form takes the same names as the options in code. `Formatter` is `JsonLines` or `PlainText`:
+The object form takes the same names as the options in code. `Formatter` is `JsonLines`, `JsonIndented` or `PlainText`:
 
 ```json
 {
@@ -87,7 +87,7 @@ The object form takes the same names as the options in code. `Formatter` is `Jso
 }
 ```
 
-With `"Formatter": "PlainText"` the files get the `.log` extension, unless `FileExtension` says otherwise. A setting with an unknown name or an invalid value keeps its default and is reported in the self-log. A custom formatter can only be set in code.
+With `"Formatter": "PlainText"` the files get the `.log` extension, with `"JsonIndented"` the `.json` extension, unless `FileExtension` says otherwise. A setting with an unknown name or an invalid value keeps its default and is reported in the self-log. A custom formatter can only be set in code.
 
 A key set to `false` is skipped. Unknown keys and keys without a value are ignored and reported in the [self-log](DESIGN.md#reliability). Target packages register their own key (for example `"Cosmos": "AccountEndpoint=..."`), see [Targets](targets.md).
 

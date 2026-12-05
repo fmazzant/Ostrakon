@@ -52,6 +52,21 @@ public class FileTargetTests
         Assert.EndsWith(": readable", File.ReadAllLines(temp.Combine("app-20261205.log")).Single());
     }
 
+    [Fact]
+    public async Task Indented_json_files_use_the_json_extension_and_keep_every_entry()
+    {
+        using var temp = new TempDirectory();
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", Formatter = OstrakonFormatters.JsonIndented });
+
+        await WriteAsync(target, TestData.Entry("first", timestamp: Day1), TestData.Entry("second", timestamp: Day1));
+
+        Assert.Equal(["app-20261205.json"], temp.Files());
+        var text = await File.ReadAllTextAsync(temp.Combine("app-20261205.json"));
+        var objects = text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(["first", "second"], objects.Select(o => JsonDocument.Parse(o).RootElement.GetProperty("message").GetString()));
+        Assert.EndsWith("}\n\n", text);
+    }
+
     [Theory]
     [InlineData("txt")]
     [InlineData(".txt")]

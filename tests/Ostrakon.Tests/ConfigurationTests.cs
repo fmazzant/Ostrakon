@@ -109,6 +109,7 @@ public class ConfigurationTests
     [InlineData("PlainText", "[WRN]", ".log")]
     [InlineData("plaintext", "[WRN]", ".log")]
     [InlineData("JsonLines", "\"level\":\"Warning\"", ".jsonl")]
+    [InlineData("JsonIndented", "\n  \"level\": \"Warning\",\n", ".json")]
     public async Task The_file_formatter_is_read_from_configuration(string formatter, string expected, string extension)
     {
         using var temp = new TempDirectory();

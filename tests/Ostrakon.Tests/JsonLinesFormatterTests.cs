@@ -66,6 +66,49 @@ public class JsonLinesFormatterTests
     }
 
     [Fact]
+    public void Indented_writes_a_field_per_line_and_an_empty_line_after_the_object()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        OstrakonFormatters.JsonIndented.Format(
+            TestData.Entry(message: "Order 42", properties: new Dictionary<string, object?> { ["OrderId"] = 42 }),
+            writer);
+        var text = writer.ToString();
+
+        Assert.DoesNotContain('\r', text);
+        Assert.StartsWith("{\n  \"timestamp\": ", text);
+        Assert.Contains("\n  \"message\": \"Order 42\",\n", text);
+        Assert.Contains("\n  \"properties\": {\n    \"OrderId\": 42\n  }\n", text);
+        Assert.EndsWith("\n}\n", text);
+        Assert.Equal(42, JsonDocument.Parse(text).RootElement.GetProperty("properties").GetProperty("OrderId").GetInt32());
+    }
+
+    [Fact]
+    public void Indented_keeps_the_line_breaks_of_a_value_escaped()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        OstrakonFormatters.JsonIndented.Format(TestData.Entry(message: "first\nsecond"), writer);
+
+        Assert.Contains("\"message\": \"first\\nsecond\"", writer.ToString());
+    }
+
+    [Fact]
+    public void Indented_and_single_line_can_be_used_on_the_same_thread()
+    {
+        var entry = TestData.Entry(message: "same");
+        using var indented = new StringWriter(CultureInfo.InvariantCulture);
+        using var line = new StringWriter(CultureInfo.InvariantCulture);
+
+        OstrakonFormatters.JsonIndented.Format(entry, indented);
+        OstrakonFormatters.JsonLines.Format(entry, line);
+
+        Assert.Contains('\n', indented.ToString());
+        Assert.DoesNotContain('\n', line.ToString());
+        Assert.Equal(
+            JsonDocument.Parse(indented.ToString()).RootElement.GetProperty("message").GetString(),
+            JsonDocument.Parse(line.ToString()).RootElement.GetProperty("message").GetString());
+    }
+
+    [Fact]
     public void Keeps_non_ascii_characters_readable()
     {
         var text = Format(TestData.Entry(message: "Perché è così \"bello\" <tag>"));
