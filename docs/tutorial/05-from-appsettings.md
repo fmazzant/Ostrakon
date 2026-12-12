@@ -38,7 +38,7 @@ The object form of `File` and `Console` takes the names of the settings in code;
 
 ## The package is loaded by its key
 
-`"OpenTelemetry"` works without a line of code that mentions the package: the first time Ostrakon meets a key it does not know, it looks for the assembly `Mafesoft.Logging.Ostrakon.{Key}` among those of the application, loads it, and the package registers its key. Every official target package will work this way. With Native AOT or trimming an assembly cannot be loaded by name: there, call its `To...` method in code. A target of your own registers its key with `OstrakonConfiguration.RegisterKey` ([chapter 8](08-a-target-of-your-own.md)).
+`"OpenTelemetry"` works without a line of code that mentions the package: the first time Ostrakon meets a key it does not know, it looks for the assembly `Mafesoft.Logging.Ostrakon.{Key}` among those of the application, loads it, and the package registers its key. Every official target package works this way. With Native AOT or trimming an assembly cannot be loaded by name: there, call its `To...` method in code. A target of your own registers its key with `OstrakonConfiguration.RegisterKey` ([chapter 8](08-a-target-of-your-own.md)).
 
 ## Code and configuration together
 

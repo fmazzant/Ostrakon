@@ -28,7 +28,7 @@ it needs those services, so CI only builds it.
 
 The common build settings are in `Directory.Build.props` (all the projects, the `<Version>` included) and
 `src/Directory.Build.props` (the packages: the short project names mapped to `Mafesoft.Logging.*`, AOT compatibility,
-the package metadata). The projects of the targets planned for a later version are placeholders with
+the package metadata). The projects of the targets not released yet are placeholders with
 `IsPackable=false`.
 
 The *CI* workflow (`.github/workflows/ci.yml`) builds the libraries, the tests and the samples (except `MauiSample`)

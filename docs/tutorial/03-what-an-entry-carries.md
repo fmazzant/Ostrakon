@@ -2,7 +2,7 @@
 
 [Tutorial](README.md) · Lesson code: [`Lesson03WhatAnEntryCarries.cs`](../../samples/Ostrakon.Tutorial/Lessons/Lesson03WhatAnEntryCarries.cs)
 
-A log call becomes a `LogEntry`, built on the thread that logs and never changed afterwards. Every target receives the same object: the file writes it as JSON, OpenTelemetry as a log record, a database will write it as a row. Knowing what is in it is knowing what each of them can store.
+A log call becomes a `LogEntry`, built on the thread that logs and never changed afterwards. Every target receives the same object: the file writes it as JSON, OpenTelemetry as a log record. Knowing what is in it is knowing what each of them can store.
 
 ```csharp
 public sealed record LogEntry(

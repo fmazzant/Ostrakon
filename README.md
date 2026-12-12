@@ -8,8 +8,7 @@
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square)](#packages)
 
 **Ostrakon** is a simple, near-zero-config logging library for .NET. It plugs straight into
-`Microsoft.Extensions.Logging` and writes to files, the console and OpenTelemetry, and with the next packages to HTTP
-endpoints, Azure Table Storage, Cosmos DB, SQL Server, PostgreSQL, MySQL and SQLite, through pluggable **targets**.
+`Microsoft.Extensions.Logging` and writes to files, the console and OpenTelemetry through pluggable **targets**.
 One line, `builder.Logging.AddOstrakon()`, is enough to start; where the logs go is decided in `appsettings.json`,
 next to the levels, never in the code that logs. It aims to be a modern alternative to Serilog and NLog, with a
 fraction of the setup.
@@ -91,14 +90,6 @@ only download what you use. All the packages target `net10.0` and share the same
 |---|---|---|---|---|
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon) | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` | `OpenTelemetry` | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon.OpenTelemetry?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.OpenTelemetry) | 1.0.0 |
-| `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | `Http` | — | 1.1.0 |
-| `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | | — | 1.1.0 |
-| `Mafesoft.Logging.Ostrakon.AzureTable` | `ToAzureTable(conn)` | `AzureTable` | — | 1.2.0 |
-| `Mafesoft.Logging.Ostrakon.Cosmos` | `ToCosmos(conn)` | `Cosmos` | — | 1.2.0 |
-| `Mafesoft.Logging.Ostrakon.SqlServer` | `ToSqlServer(conn)` | `SqlServer` | — | 1.3.0 |
-| `Mafesoft.Logging.Ostrakon.PostgreSql` | `ToPostgreSql(conn)` | `PostgreSql` | — | 1.3.0 |
-| `Mafesoft.Logging.Ostrakon.MySql` | `ToMySql(conn)` | `MySql` | — | 1.3.0 |
-| `Mafesoft.Logging.Ostrakon.Sqlite` | `ToSqlite(path)` | `Sqlite` | — | 1.3.0 |
 <!-- markdownlint-enable MD013 -->
 
 Defaults, dependencies and configuration keys of each package are in [Targets](docs/targets.md).
@@ -217,9 +208,7 @@ of the tutorial and the runnable [`samples/CustomTarget`](samples/CustomTarget).
 ## .NET MAUI
 
 MAUI uses the same `Microsoft.Extensions.Logging`, so Ostrakon is set up in `MauiProgram.cs` just like in a server app;
-[`samples/MauiSample`](samples/MauiSample) logs to the app data folder with the core package. From 1.1.0,
-`UseMauiDefaults()` adds an offline buffer, lifecycle-aware flushing and device properties, and `ToHttp(...)` ships the
-logs to your server. See [.NET MAUI](docs/maui.md).
+[`samples/MauiSample`](samples/MauiSample) logs to the app data folder with the core package. See [.NET MAUI](docs/maui.md).
 
 ## Documentation
 
@@ -230,7 +219,7 @@ logs to your server. See [.NET MAUI](docs/maui.md).
 | [Configuration](docs/configuration.md) | `AddOstrakon()` in code and from `appsettings.json`, the File and Console options, the pipeline options |
 | [Targets](docs/targets.md) | Every target package, its defaults and dependencies |
 | [Extending Ostrakon](docs/extending.md) | Targets, enrichers, formatters, publishing a target package |
-| [.NET MAUI](docs/maui.md) | Logging from client apps: what works today and what the MAUI package adds |
+| [.NET MAUI](docs/maui.md) | Logging from client apps |
 
 ## Build and test
 
@@ -250,8 +239,8 @@ dotnet run --project samples/Ostrakon.Tutorial -- all   # run the tutorial lesso
 | `samples` | `Ostrakon.Tutorial`, the lessons of the tutorial; [`MinimalApi`](samples/MinimalApi), `AddOstrakon()` in one line; [`CustomTarget`](samples/CustomTarget), a webhook target; [`MauiSample`](samples/MauiSample), a .NET MAUI app for Android and iOS |
 | `docs` | The tutorial, the design document and the reference pages |
 
-Projects use short names (`Ostrakon`, `Ostrakon.Cosmos`, ...); the assemblies, root namespaces and NuGet packages are
-named `Mafesoft.Logging.Ostrakon`, `Mafesoft.Logging.Ostrakon.Cosmos`, and so on.
+Projects use short names (`Ostrakon`, `Ostrakon.OpenTelemetry`, ...); the assemblies, root namespaces and NuGet packages are
+named `Mafesoft.Logging.Ostrakon`, `Mafesoft.Logging.Ostrakon.OpenTelemetry`, and so on.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the build settings, the CI and the release steps.
 

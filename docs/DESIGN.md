@@ -4,7 +4,7 @@ Author: Federico Mazzanti
 
 ## Summary
 
-Ostrakon is a simple, near-zero-config logging library for .NET. It is a provider of `Microsoft.Extensions.Logging` (MEL) with an asynchronous, batched pipeline and pluggable **targets**: files, the console, OpenTelemetry, and with the next packages HTTP endpoints, Azure Table Storage, Cosmos DB, SQL Server, PostgreSQL, MySQL and SQLite. The name comes from the *ostraka*, the pottery shards on which the ancient Greeks wrote accounts, receipts and notes: simple records, written on whatever medium was at hand.
+Ostrakon is a simple, near-zero-config logging library for .NET. It is a provider of `Microsoft.Extensions.Logging` (MEL) with an asynchronous, batched pipeline and pluggable **targets**: files, the console and OpenTelemetry. The name comes from the *ostraka*, the pottery shards on which the ancient Greeks wrote accounts, receipts and notes: simple records, written on whatever medium was at hand.
 
 The main decisions:
 
@@ -14,7 +14,7 @@ The main decisions:
 - **One main extension point.** A new target is one method, `WriteAsync(batch)`; batches, retries, circuit breaker and fallback come with it.
 - **Never slow the application down.** Only building the entry runs on the thread that logs; targets write in the background, isolated from each other.
 
-Technical names: assemblies, root namespaces and NuGet packages `Mafesoft.Logging.Ostrakon.*` (projects and folders keep the short name, such as `Ostrakon.Cosmos`); the public API of the core is in the namespace `Mafesoft.Logging.Ostrakon`, and `AddOstrakon` in `Microsoft.Extensions.Logging`, next to the other providers.
+Technical names: assemblies, root namespaces and NuGet packages `Mafesoft.Logging.Ostrakon.*` (projects and folders keep the short name, such as `Ostrakon.OpenTelemetry`); the public API of the core is in the namespace `Mafesoft.Logging.Ostrakon`, and `AddOstrakon` in `Microsoft.Extensions.Logging`, next to the other providers.
 
 ## Goals and principles
 
@@ -160,14 +160,6 @@ A third-party target package follows the conventions of the official ones: its o
 |---|---|---|---|
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` | `OpenTelemetry` | 1.0.0 |
-| `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | `Http` | 1.1.0 |
-| `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | | 1.1.0 |
-| `Mafesoft.Logging.Ostrakon.AzureTable` | `ToAzureTable(conn)` | `AzureTable` | 1.2.0 |
-| `Mafesoft.Logging.Ostrakon.Cosmos` | `ToCosmos(conn)` | `Cosmos` | 1.2.0 |
-| `Mafesoft.Logging.Ostrakon.SqlServer` | `ToSqlServer(conn)` | `SqlServer` | 1.3.0 |
-| `Mafesoft.Logging.Ostrakon.PostgreSql` | `ToPostgreSql(conn)` | `PostgreSql` | 1.3.0 |
-| `Mafesoft.Logging.Ostrakon.MySql` | `ToMySql(conn)` | `MySql` | 1.3.0 |
-| `Mafesoft.Logging.Ostrakon.Sqlite` | `ToSqlite(path)` | `Sqlite` | 1.3.0 |
 
 The core package depends only on `Microsoft.Extensions.*`; each remote target is a package of its own, so an application downloads only what it uses. The defaults, dependencies and settings of each are in [Targets](targets.md).
 
@@ -175,24 +167,11 @@ The core package depends only on `Microsoft.Extensions.*`; each remote target is
 
 Logs are exported over OTLP, gRPC or HTTP/protobuf, with OpenTelemetry's own exporter, **one export per batch**: the exporter's processor never exports on its own schedule. Endpoint, protocol, headers and service name fall back to the standard `OTEL_*` variables, which is what makes a .NET Aspire project work with no settings. A failed export throws, so the batch gets the retries, circuit and fallback of every target.
 
-### Relational databases *(planned, 1.3.0)*
-
-The four SQL targets will share a `RelationalTarget` base class in the core package, built only on `System.Data.Common`. Each package adds its driver and a **dialect**: the table creation script and the fastest way to write a batch to that database (`SqlBulkCopy`, binary `COPY`, multi-row `INSERT`, one transaction). Supporting another relational database means writing only the dialect. All database targets use the same columns, so logs are queried the same way everywhere:
-
-```
-Id | Timestamp | Level | Category | EventId | Message | Template
-   | Properties (JSON) | Exception | TraceId | SpanId | MachineName | Application
-```
-
-### Client applications *(planned, 1.1.0)*
-
-MAUI apps log through the same MEL, but on scattered devices that can be killed at any time. The rules for client apps, which the MAUI package will follow, are in [.NET MAUI](maui.md): no direct database connections from a client (only `ToHttp` to your own endpoint, or `ToOpenTelemetry` to a collector), offline first with a capped buffer, gzip-compressed batches, a flush when the app goes to the background, no personal data by default.
-
 ## Solution structure
 
 | Folder | Content |
 |---|---|
-| `src` | `Ostrakon`, the core with the file and console targets; one project per target package (placeholders until their version) |
+| `src` | `Ostrakon`, the core with the file and console targets; one project per target package (placeholders until they are released) |
 | `tests` | `Ostrakon.Tests`, the unit tests of the pipeline and the targets; `Ostrakon.Tutorial.Tests`, the output of every lesson checked against its chapter; `Ostrakon.IntegrationTests`, the remote targets against emulators and containers |
 | `samples` | `Ostrakon.Tutorial`, the lessons of the [tutorial](tutorial/README.md); `MinimalApi`, `CustomTarget`, `MauiSample` |
 | `docs` | This document, the [tutorial](tutorial/README.md) and the reference pages |
