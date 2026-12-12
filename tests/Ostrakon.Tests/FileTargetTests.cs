@@ -171,6 +171,53 @@ public class FileTargetTests
     }
 
     [Fact]
+    public async Task Retention_keeps_the_files_of_a_target_whose_name_starts_with_the_same_prefix()
+    {
+        using var temp = new TempDirectory();
+        var old = DateTime.Now.AddDays(-10);
+        string[] names =
+        [
+            // Written by this target "app": expired, deleted.
+            "app-20200101.jsonl", "app-20200101_002.jsonl", "app-20200101-error.jsonl", "app-20200101-info_001.jsonl",
+            // Written by the target "app-audit", or by someone else: kept.
+            "app-audit-20200101.jsonl", "app-audit-20200101_001.jsonl", "app-audit-20200101-error.jsonl", "app-notes.jsonl",
+        ];
+        foreach (var name in names)
+        {
+            await File.WriteAllTextAsync(temp.Combine(name), "{}");
+            File.SetLastWriteTime(temp.Combine(name), old);
+        }
+
+        var target = new FileTarget(new FileTargetOptions { Path = temp.Path, FileName = "app", RetainDays = 7 });
+        await target.InitializeAsync(CancellationToken.None);
+        await target.DisposeAsync();
+
+        Assert.Equal(
+            ["app-audit-20200101-error.jsonl", "app-audit-20200101.jsonl", "app-audit-20200101_001.jsonl", "app-notes.jsonl"],
+            temp.Files());
+    }
+
+    [Theory]
+    [InlineData("app-20261205.log", true)]
+    [InlineData("APP-20261205.LOG", true)]
+    [InlineData("app-20261205_001.log", true)]
+    [InlineData("app-20261205_1000.log", true)]
+    [InlineData("app-20261205-error.log", true)]
+    [InlineData("app-20261205-warning_012.log", true)]
+    [InlineData("app-20261205-info.log", true)]
+    [InlineData("app-audit-20261205.log", false)]
+    [InlineData("app-2026120.log", false)]
+    [InlineData("app-20261205-debug.log", false)]
+    [InlineData("app-20261205_01.log", false)]
+    [InlineData("app-20261205.log.bak", false)]
+    [InlineData("app-20261205.jsonl", false)]
+    [InlineData("app.v2-20261205.log", false)]
+    public void Own_file_names_are_recognized(string name, bool own)
+    {
+        Assert.Equal(own, FileTarget.OwnFileName("app", ".log").IsMatch(name));
+    }
+
+    [Fact]
     public async Task Files_can_be_read_while_the_target_writes()
     {
         using var temp = new TempDirectory();
