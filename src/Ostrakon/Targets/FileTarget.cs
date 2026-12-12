@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using Mafesoft.Logging.Ostrakon.Enrichers;
 using Mafesoft.Logging.Ostrakon.Pipeline;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,9 @@ public sealed class FileTarget : OstrakonTarget
     // One file for every level, or one per group of levels: error, warning, info.
     private readonly LogFile[] _files;
 
+    // The names this target gives to its files (see PathFor): the retention deletes only these.
+    private readonly Regex _ownFileName;
+
     /// <summary>Creates a file target.</summary>
     /// <param name="options">The settings; <see langword="null"/> for the defaults.</param>
     public FileTarget(FileTargetOptions? options = null)
@@ -49,6 +53,7 @@ public sealed class FileTarget : OstrakonTarget
         _files = _options.SplitByLevel
             ? [new LogFile(this, "-error"), new LogFile(this, "-warning"), new LogFile(this, "-info")]
             : [new LogFile(this, "")];
+        _ownFileName = OwnFileName(_prefix, _extension);
     }
 
     /// <summary>The full path of the folder the files are written to.</summary>
@@ -141,7 +146,11 @@ public sealed class FileTarget : OstrakonTarget
         {
             try
             {
-                if (!IsOpen(file) && File.GetLastWriteTime(file) < cutoff)
+                // The pattern also matches the files of another target whose name starts with this prefix and a dash
+                // (e.g. "app-audit-20261201.log" for "app"): only the names this target writes are deleted.
+                if (_ownFileName.IsMatch(System.IO.Path.GetFileName(file))
+                    && !IsOpen(file)
+                    && File.GetLastWriteTime(file) < cutoff)
                 {
                     File.Delete(file);
                 }
@@ -152,6 +161,16 @@ public sealed class FileTarget : OstrakonTarget
             }
         }
     }
+
+    /// <summary>
+    /// The names of the files of a target (see <see cref="PathFor"/>): <c>{prefix}-{yyyyMMdd}{suffix}[_NNN]{extension}</c>,
+    /// where the suffix is empty or the level of <see cref="FileTargetOptions.SplitByLevel"/>. Both forms are matched,
+    /// so the files written before <see cref="FileTargetOptions.SplitByLevel"/> changed still expire.
+    /// </summary>
+    internal static Regex OwnFileName(string prefix, string extension)
+        => new(
+            "^" + Regex.Escape(prefix) + @"-[0-9]{8}(-error|-warning|-info)?(_[0-9]{3,})?" + Regex.Escape(extension) + "$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private bool IsOpen(string path)
     {

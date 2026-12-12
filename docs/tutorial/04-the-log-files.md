@@ -20,7 +20,7 @@ The date in the name is the **local** date of the entry, the day a person would 
 
 ## Old files
 
-At the start, and at every new day, the target deletes **its own** files older than `RetainDays`: those whose name starts with `{FileName}-` and ends with its extension, judged by the time they were last written. Any other file in the folder is left alone, and so is the file it is writing.
+At the start, and at every new day, the target deletes **its own** files older than `RetainDays`: those whose name has the form it writes, `{FileName}-{yyyyMMdd}`, with the level and the `_NNN` index if any, and its extension, judged by the time they were last written. Any other file in the folder is left alone, the files of a target named `{FileName}-something` included, and so is the file it is writing.
 
 ## Plain text
 
