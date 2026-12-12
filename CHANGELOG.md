@@ -5,7 +5,16 @@ All notable changes to the `Mafesoft.Logging.Ostrakon*` packages are documented 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.0] - Unreleased
+## [1.0.1] - 2026-12-12
+
+### Fixed
+
+- `FileTarget`: the retention deleted also the files of another file target whose name starts with the same prefix
+  and a dash, in the same folder (`app-audit-20261201.log` for the target `app`), with the retention of the wrong
+  target. It now deletes only the files whose name has the form the target writes,
+  `{FileName}-{yyyyMMdd}[-error|-warning|-info][_NNN]{extension}`. ([#15](https://github.com/fmazzant/Ostrakon/issues/15))
+
+## [1.0.0] - 2026-12-05
 
 ### Added
 
