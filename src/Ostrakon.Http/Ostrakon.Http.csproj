@@ -1,15 +1,17 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>HTTP target for Ostrakon: POSTs the logs, one gzip-compressed JSON array per batch, to a collection endpoint of your own, with optional headers such as an API key. No dependencies beyond HttpClient.</Description>
+    <PackageTags>$(PackageTags);http;webhook;ingest</PackageTags>
+  </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Ostrakon\Ostrakon.csproj" />
   </ItemGroup>
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <!-- Placeholder: not published until the package is implemented (its version is in the README). -->
-    <IsPackable>false</IsPackable>
-  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ostrakon.Tests" />
+  </ItemGroup>
 
 </Project>

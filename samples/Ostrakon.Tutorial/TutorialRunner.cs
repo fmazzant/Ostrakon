@@ -19,6 +19,7 @@ public static class TutorialRunner
         new Lesson09EnrichersAndFormatters(),
         new Lesson10TracesAndSpans(),
         new Lesson11OpenTelemetry(),
+        new Lesson12ShippingLogsToAServer(),
     ];
 
     /// <summary>Runs the lessons named in <paramref name="args"/>: a number, <c>all</c>, or nothing to list them.</summary>

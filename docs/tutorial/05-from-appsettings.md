@@ -30,6 +30,7 @@ Each key of the section turns on a target, and its value is that target's **only
 | `File` | `true`, a folder, or an object with the settings of [chapter 4](04-the-log-files.md) | `ToFile()`, `ToFile(f => f.Path = value)`, `ToFile(f => ...)` |
 | `Console` | `true`, or an object with `Formatter` | `ToConsole()`, `ToConsole(c => ...)` |
 | `OpenTelemetry` | an endpoint, or `true` for the `OTEL_*` variables | `ToOpenTelemetry(value)`, `ToOpenTelemetry()` ([chapter 11](11-opentelemetry-and-aspire.md)) |
+| `Http` | a URL, or an object with `Url` and `Headers` | `ToHttp(value)`, `ToHttp(url, h => ...)` ([chapter 12](12-shipping-logs-to-a-server.md)) |
 | `LogLevel` | level filters for Ostrakon only ([chapter 2](02-levels-and-filters.md)) | |
 
 A key set to `false` is skipped: switching a target off in `appsettings.Development.json` is one word. Without the section, or with a section that has only `LogLevel`, Ostrakon writes the files of [chapter 1](01-a-first-log.md).
