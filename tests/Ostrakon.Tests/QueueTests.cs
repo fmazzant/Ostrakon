@@ -79,4 +79,22 @@ public class QueueTests
         Assert.True(queue.TryRead(out _));
         Assert.True(queue.IsCompleted);
     }
+
+    [Fact]
+    public void The_change_marker_keeps_its_place_and_never_counts()
+    {
+        var queue = new OstrakonQueue(capacity: 10);
+        queue.TryEnqueue(TestData.Entry("before"));
+        Assert.True(queue.TryEnqueueChangeMarker());
+        queue.TryEnqueue(TestData.Entry("after"));
+
+        Assert.Equal(2, queue.Count);
+        Assert.True(queue.TryRead(out var first));
+        Assert.True(queue.TryRead(out var marker));
+        Assert.True(queue.TryRead(out var last));
+        Assert.Equal("before", first.Message);
+        Assert.Same(OstrakonQueue.ChangeMarker, marker);
+        Assert.Equal("after", last.Message);
+        Assert.Equal(0, queue.Count);
+    }
 }

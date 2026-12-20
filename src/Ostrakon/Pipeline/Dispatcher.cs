@@ -6,18 +6,26 @@ namespace Mafesoft.Logging.Ostrakon.Pipeline;
 /// <summary>
 /// Background loop that reads the queue, forms batches (by size or by time) and hands them to every target.
 /// </summary>
+/// <remarks>
+/// The set of targets can change while it runs, after a reload of the configuration: the change is applied by the loop
+/// itself when it reads the change marker in the queue, so every entry queued before the change goes to the old targets
+/// and every entry queued after it to the new ones.
+/// </remarks>
 internal sealed class Dispatcher
 {
     private readonly OstrakonQueue _queue;
-    private readonly IReadOnlyList<TargetRunner> _runners;
     private readonly int _batchSize;
     private readonly TimeSpan _batchInterval;
     private readonly Channel<TaskCompletionSource> _flushRequests = Channel.CreateUnbounded<TaskCompletionSource>(
         new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<RunnerChange> _changes = Channel.CreateUnbounded<RunnerChange>(
+        new UnboundedChannelOptions { SingleReader = true });
+    private readonly List<Task> _retired = [];
 
+    private TargetRunner[] _runners;
     private Task _loop = Task.CompletedTask;
 
-    public Dispatcher(OstrakonQueue queue, IReadOnlyList<TargetRunner> runners, int batchSize, TimeSpan batchInterval)
+    public Dispatcher(OstrakonQueue queue, TargetRunner[] runners, int batchSize, TimeSpan batchInterval)
     {
         _queue = queue;
         _runners = runners;
@@ -29,6 +37,20 @@ internal sealed class Dispatcher
     public Task Completion => _loop;
 
     public void Start() => _loop = Task.Run(RunAsync);
+
+    /// <summary>Replaces the runners before the loop starts.</summary>
+    public void SetRunners(TargetRunner[] runners) => _runners = runners;
+
+    /// <summary>
+    /// Replaces the runners while the loop runs, at the change marker it writes in the queue: the entries before it
+    /// go to the current runners, then <paramref name="removed"/> write what they were given, flush and dispose their
+    /// targets. Called under the pipeline's lock, so changes and markers are in the same order.
+    /// </summary>
+    public void ChangeRunners(TargetRunner[] runners, TargetRunner[] removed)
+    {
+        _changes.Writer.TryWrite(new RunnerChange(runners, removed));
+        _queue.TryEnqueueChangeMarker();
+    }
 
     /// <summary>Sends every pending entry and completes when the targets have written them.</summary>
     public Task FlushAsync()
@@ -50,6 +72,12 @@ internal sealed class Dispatcher
             {
                 while (batch.Count < _batchSize && _queue.TryRead(out var entry))
                 {
+                    if (ReferenceEquals(entry, OstrakonQueue.ChangeMarker))
+                    {
+                        ApplyNextChange(batch);
+                        continue;
+                    }
+
                     if (batch.Count == 0)
                     {
                         firstEntryTime = Stopwatch.GetTimestamp();
@@ -123,6 +151,12 @@ internal sealed class Dispatcher
     {
         while (_queue.TryRead(out var entry))
         {
+            if (ReferenceEquals(entry, OstrakonQueue.ChangeMarker))
+            {
+                ApplyNextChange(batch);
+                continue;
+            }
+
             batch.Add(entry);
             if (batch.Count >= _batchSize)
             {
@@ -153,15 +187,41 @@ internal sealed class Dispatcher
         }
     }
 
+    /// <summary>At a change marker: the batch formed so far goes to the current runners, then the next change applies.</summary>
+    private void ApplyNextChange(List<LogEntry> batch)
+    {
+        if (batch.Count > 0)
+        {
+            Dispatch(batch);
+        }
+
+        if (_changes.Reader.TryRead(out var change))
+        {
+            Apply(change);
+        }
+    }
+
+    private void Apply(RunnerChange change)
+    {
+        _runners = change.Runners;
+        foreach (var runner in change.Removed)
+        {
+            runner.Complete();
+            _retired.Add(runner.Completion);
+        }
+
+        _retired.RemoveAll(static t => t.IsCompleted);
+    }
+
     private void CompleteWhenFlushed(TaskCompletionSource flush)
     {
-        if (_runners.Count == 0)
+        if (_runners.Length == 0)
         {
             flush.TrySetResult();
             return;
         }
 
-        var flushes = new Task[_runners.Count];
+        var flushes = new Task[_runners.Length];
         for (var i = 0; i < flushes.Length; i++)
         {
             flushes[i] = _runners[i].FlushAsync();
@@ -187,5 +247,10 @@ internal sealed class Dispatcher
         {
             await runner.Completion.ConfigureAwait(false);
         }
+
+        // The targets removed by a reload that are still writing.
+        await Task.WhenAll(_retired).ConfigureAwait(false);
     }
+
+    private readonly record struct RunnerChange(TargetRunner[] Runners, TargetRunner[] Removed);
 }

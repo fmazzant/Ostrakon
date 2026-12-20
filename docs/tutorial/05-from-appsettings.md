@@ -56,6 +56,12 @@ builder.Logging.AddOstrakon(o => o
 
 A configuration is often edited by hand on a server, by whoever installs the application. A wrong value must not keep it from starting, and must not go unnoticed. So a key nobody knows, a key without a value, a setting with a wrong name or a value that does not parse are **ignored, and reported in the self-log**: the file `ostrakon-selflog-{yyyyMMdd}.txt` in the fallback folder (`logs/fallback` by default), and the debug output. The target keeps the default of that setting and starts anyway. The self-log never goes through the logging pipeline itself, so a broken target cannot hide its own errors there.
 
+## Changes while the application runs
+
+The .NET hosts read `appsettings.json` with `reloadOnChange`: when the file changes, the configuration is read again. Ostrakon follows the section: a key added turns its target on, a key removed or set to `false` turns it off, a changed setting replaces the target with one that has the new settings, and a key that did not change keeps its target. The level filters already follow, through Microsoft.Extensions.Logging. Turning on the console for a while on a server, or `SplitByLevel` to look at the errors only, needs no restart.
+
+A target turned off or replaced first writes the entries it already received, flushes and is closed; the entries logged after the change go to the new one. The targets added in code and the pipeline options never change.
+
 ## The lesson
 
 A real host this time, `Host.CreateApplicationBuilder`, which reads `appsettings.json` from its content root. The lesson writes the file in its folder, with two mistakes in it:
@@ -85,6 +91,8 @@ builder.Logging.AddOstrakon(o => o.Configure(x => x.FallbackPath = folder.Fallba
 
 `ClearProviders` removes the console and debug providers a host adds by default, so only Ostrakon writes. The lesson logs one entry of the application and two of Entity Framework, disposes the host, and prints the file and the self-log, without their times.
 
+Then the change at runtime, with a file of its own, `reload.json`, the file target in `reload/` named `orders`: one entry, the file rewritten with `"SplitByLevel": true`, `Reload()` (what `reloadOnChange` does when the file changes, without waiting for the file watcher), two entries more.
+
 ## Run it
 
 ```bash
@@ -99,12 +107,20 @@ logs/:
 The self-log:
   Configuration key 'Logging:Ostrakon:File:RetainDays' has an unknown name or an invalid value 'thirty' and was ignored; the default is kept.
   Configuration key 'Logging:Ostrakon:Seq' is unknown and was ignored. Is the target's package installed and registered?
+reload/, SplitByLevel turned on while the application runs:
+  orders-{today}-error.log
+    <time> [ERR] Shop.Orders: Payment for order 44 failed
+  orders-{today}-info.log
+    <time> [INF] Shop.Orders: Order 44 created
+  orders-{today}.log
+    <time> [INF] Shop.Orders: Order 43 created
 ```
 
 - **The file** follows the object form: plain text, named `shop`, in the folder given, `.log` because the format is not JSON.
 - **`Executed DbCommand`** is missing: `"Microsoft": "Warning"` keeps the information entries of every `Microsoft.*` category out, the slow query is a warning and passes.
 - **`RetainDays: "thirty"`** is not a number: the target keeps 7 days, and says so.
 - **`Seq`** is not a key Ostrakon knows, and no `Mafesoft.Logging.Ostrakon.Seq` assembly is there to register it: ignored, and said.
+- **The reload**: order 43, logged before, is in the file of the first target; after `Reload()` the file target was replaced by one that splits by level, and order 44 went to `-info` and `-error`. The application never stopped.
 
 ## Try it yourself
 
@@ -113,6 +129,8 @@ The self-log:
 - Add `"Console": { "Formatter": "JsonLines" }` and run the lesson: the console target writes to the standard output, so its lines appear among those of the lesson.
 - Add an `appsettings.Production.json` next to the other one with `"File": { "Formatter": "JsonLines" }`. Which settings of `File` are kept, and which change?
 
+- In the lesson, rewrite `reload.json` with `"File": false` instead. Where does order 44 go now?
+
 ## Remember
 
 - `AddOstrakon()` reads `Logging:Ostrakon`: each key turns on a target, its value is the one required parameter.
@@ -120,5 +138,6 @@ The self-log:
 - Official target packages are loaded by their key; with Native AOT, call their `To...` method in code.
 - `AddOstrakon` called twice adds to the same setup: configuration and code together.
 - A wrong key or value is ignored and reported in the self-log, `ostrakon-selflog-{yyyyMMdd}.txt` in the fallback folder.
+- The section is followed while the application runs: with `reloadOnChange`, targets turn on, off or change without a restart, and nothing already queued is lost.
 
 Next: [6. Batches, flush and shutdown](06-batches-flush-and-shutdown.md)
