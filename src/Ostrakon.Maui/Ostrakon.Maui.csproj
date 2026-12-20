@@ -1,15 +1,27 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    net10.0 only, on purpose: the package uses the cross-platform API of .NET MAUI (FileSystem, DeviceInfo, AppInfo,
+    the Window events), whose platform implementation the app gets from its own MAUI packages. So it builds without
+    the MAUI workload, and works in every MAUI app, Android and iOS.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>.NET MAUI support for Ostrakon: UseMauiDefaults() writes to the app data folder, keeps the batches of remote targets in an offline buffer while the network is down, flushes when the app goes to the background and adds the device properties to every entry.</Description>
+    <PackageTags>$(PackageTags);maui;android;ios;mobile;offline</PackageTags>
+  </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Ostrakon\Ostrakon.csproj" />
   </ItemGroup>
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <!-- Placeholder: not published until the package is implemented (its version is in the README). -->
-    <IsPackable>false</IsPackable>
-  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls.Core" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Maui.Essentials" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ostrakon.Tests" />
+  </ItemGroup>
 
 </Project>

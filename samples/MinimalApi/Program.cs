@@ -3,12 +3,14 @@ using MinimalApi;
 using System.Runtime.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddRequestDecompression();   // the gzip bodies of POST /ingest
 
 // The one line. Targets come from the "Logging:Ostrakon" section of appsettings.json;
 // without that section, logs go to JSON Lines files in ./logs.
 builder.Logging.AddOstrakon(o => o.ToFile(f => f.Formatter = OstrakonFormatters.PlainText));
 
 var app = builder.Build();
+app.UseRequestDecompression();
 
 app.MapGet("/", () => Results.Text("""
     Ostrakon MinimalApi sample
@@ -16,6 +18,7 @@ app.MapGet("/", () => Results.Text("""
     POST /orders?customer=Anna   structured log with a scope
     GET  /orders/42              source-generated log ([LoggerMessage])
     GET  /fail                   error log with an exception
+    POST /ingest                 collection endpoint for ToHttp (samples/MauiSample), header X-Api-Key
 
     Logs are written to the "logs" folder next to the application (bin/.../logs).
     """));
@@ -61,5 +64,8 @@ app.MapGet("/fail", (ILogger<Program> logger) =>
         return Results.Problem("Stock reservation failed.");
     }
 });
+
+// The logs of other applications, sent with ToHttp: see Ingest.cs.
+app.MapIngest("/ingest");
 
 app.Run();

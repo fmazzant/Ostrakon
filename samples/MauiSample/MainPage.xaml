@@ -11,13 +11,16 @@
                    Style="{StaticResource Headline}"
                    SemanticProperties.HeadingLevel="Level1" />
 
-            <Label Text="Each button writes a log entry through the standard ILogger. Ostrakon batches the entries and writes them to a JSON Lines file in the app data folder."
+            <Label Text="Each button writes a log entry through the standard ILogger. Ostrakon batches the entries, writes them to a JSON Lines file in the app data folder and sends them to the collection endpoint of samples/MinimalApi; while it cannot be reached, they wait in the offline buffer."
                    LineBreakMode="WordWrap" />
 
             <Button Text="Log information" Clicked="OnLogInformation" />
             <Button Text="Log a warning" Clicked="OnLogWarning" />
             <Button Text="Log an error with an exception" Clicked="OnLogError" />
             <Button Text="Flush and show the log file" Clicked="OnShowLog" />
+
+            <Label x:Name="EndpointLabel"
+                   LineBreakMode="WordWrap" />
 
             <Label x:Name="FileLabel"
                    FontAttributes="Bold"

@@ -11,10 +11,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Ostrakon\Ostrakon.csproj" />
     <ProjectReference Include="..\..\src\Ostrakon.OpenTelemetry\Ostrakon.OpenTelemetry.csproj" />
+    <ProjectReference Include="..\..\src\Ostrakon.Http\Ostrakon.Http.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The generic host of chapter 5, and Kestrel for the small OTLP receiver of chapter 11. -->
+    <!-- The generic host of chapter 5, and Kestrel for the small OTLP receiver of chapter 11 and the collection endpoint of chapter 12. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

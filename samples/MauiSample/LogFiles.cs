@@ -10,8 +10,8 @@ public sealed class LogFiles(string folder)
 	public string Folder { get; } = folder;
 
 	/// <summary>
-	/// Writes pending entries now. Mobile apps can be suspended or killed without warning, so the
-	/// app flushes when it goes to the background (see App.xaml.cs).
+	/// Writes pending entries now, before the page reads the files. When the app goes to the background,
+	/// UseMauiDefaults() does the same on its own.
 	/// </summary>
 	public static async Task FlushAsync(TimeSpan timeout)
 	{
@@ -26,6 +26,16 @@ public sealed class LogFiles(string folder)
 		{
 			await provider.FlushAsync(cts.Token);
 		}
+	}
+
+	/// <summary>
+	/// The entries waiting in the offline buffer of ToHttp, in buffer/HttpTarget.jsonl: those the endpoint has not
+	/// received yet. They are sent when it answers again.
+	/// </summary>
+	public int BufferedEntries()
+	{
+		var buffer = Path.Combine(Folder, "buffer", "HttpTarget.jsonl");
+		return File.Exists(buffer) ? File.ReadAllLines(buffer).Length : 0;
 	}
 
 	/// <summary>The last lines of the most recent log file, newest last.</summary>

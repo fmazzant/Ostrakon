@@ -7,15 +7,6 @@ public partial class App : Application
 		InitializeComponent();
 	}
 
-	protected override Window CreateWindow(IActivationState? activationState)
-	{
-		var window = new Window(new AppShell());
-
-		// iOS and Android may suspend or kill the app once it is in the background:
-		// write pending entries before that happens.
-		window.Stopped += async (_, _) => await LogFiles.FlushAsync(TimeSpan.FromSeconds(2));
-		window.Destroying += async (_, _) => await LogFiles.FlushAsync(TimeSpan.FromSeconds(2));
-
-		return window;
-	}
+	// No flush here: UseMauiDefaults() flushes when the window is stopped or destroyed.
+	protected override Window CreateWindow(IActivationState? activationState) => new(new AppShell());
 }

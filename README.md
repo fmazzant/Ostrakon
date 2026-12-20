@@ -8,7 +8,8 @@
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square)](#packages)
 
 **Ostrakon** is a simple, near-zero-config logging library for .NET. It plugs straight into
-`Microsoft.Extensions.Logging` and writes to files, the console and OpenTelemetry through pluggable **targets**.
+`Microsoft.Extensions.Logging` and writes to files, the console, OpenTelemetry and HTTP endpoints through pluggable
+**targets**.
 One line, `builder.Logging.AddOstrakon()`, is enough to start; where the logs go is decided in `appsettings.json`,
 next to the levels, never in the code that logs. It aims to be a modern alternative to Serilog and NLog, with a
 fraction of the setup.
@@ -32,6 +33,7 @@ If Ostrakon is useful to you, consider [supporting the project](#support). ☕
 - [Configuration](#configuration)
 - [How it works](#how-it-works)
 - [OpenTelemetry and .NET Aspire](#opentelemetry-and-net-aspire)
+- [Shipping logs to a server](#shipping-logs-to-a-server)
 - [Extending Ostrakon](#extending-ostrakon)
 - [.NET MAUI](#net-maui)
 - [Documentation](#documentation)
@@ -69,7 +71,7 @@ covers the same scenarios with far less configuration:
 | Feature | Description |
 |---|---|
 | Zero configuration | `AddOstrakon()` alone writes JSON Lines files in `./logs`, next to the application, one a day, kept 7 days. See [Quick start](#quick-start) |
-| Configuration in `appsettings.json` | Each key of `Logging:Ostrakon` turns on a target, its value the one required parameter; code and configuration together. See [Configuration](#configuration) |
+| Configuration in `appsettings.json` | Each key of `Logging:Ostrakon` turns on a target, its value the one required parameter; code and configuration together; changes applied while the application runs. See [Configuration](#configuration) |
 | Standard levels | `Logging:LogLevel` as for every provider, `Logging:Ostrakon:LogLevel` for Ostrakon only, a `minLevel` per target. See [tutorial chapter 2](docs/tutorial/02-levels-and-filters.md) |
 | Structured entries | Message, template, arguments as typed properties, scopes, the whole exception, event ids, `[LoggerMessage]`. See [chapter 3](docs/tutorial/03-what-an-entry-carries.md) |
 | Log files | JSON Lines, indented JSON or plain text, a file a day, a new one at the size limit, old files deleted, a file per group of levels, readable while written. See [chapter 4](docs/tutorial/04-the-log-files.md) |
@@ -77,6 +79,8 @@ covers the same scenarios with far less configuration:
 | Reliability for every target | Retries with backoff, circuit breaker, a fallback file, targets isolated from each other, a self-log for Ostrakon's own errors. See [chapter 7](docs/tutorial/07-when-a-target-fails.md) |
 | Trace correlation | `TraceId` and `SpanId` from `Activity.Current` on every entry. See [chapter 10](docs/tutorial/10-traces-and-spans.md) |
 | OpenTelemetry and .NET Aspire | OTLP over gRPC or HTTP/protobuf, the endpoint from the `OTEL_*` variables. See [OpenTelemetry and .NET Aspire](#opentelemetry-and-net-aspire) |
+| HTTP endpoints | One `POST` per batch, a gzip-compressed JSON array, an API key in a header, to an endpoint of your own. See [Shipping logs to a server](#shipping-logs-to-a-server) |
+| .NET MAUI | `UseMauiDefaults()`: an offline buffer on disk, a flush when the app goes to the background, the device on every entry. See [.NET MAUI](#net-maui) |
 | Extensible | Targets, enrichers and formatters, each one small interface. See [Extending Ostrakon](#extending-ostrakon) |
 | Native AOT and trimming | No reflection in the core; configuration keys from an explicit registry. See the [design document](docs/DESIGN.md#reliability) |
 
@@ -90,6 +94,8 @@ only download what you use. All the packages target `net10.0` and share the same
 |---|---|---|---|---|
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon) | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` | `OpenTelemetry` | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon.OpenTelemetry?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.OpenTelemetry) | 1.0.0 |
+| `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | `Http` | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon.Http?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.Http) | 1.1.0 |
+| `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon.Maui?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.Maui) | 1.1.0 |
 <!-- markdownlint-enable MD013 -->
 
 Defaults, dependencies and configuration keys of each package are in [Targets](docs/targets.md).
@@ -104,6 +110,18 @@ With the OpenTelemetry target:
 
 ```shell
 dotnet add package Mafesoft.Logging.Ostrakon.OpenTelemetry
+```
+
+With the HTTP target:
+
+```shell
+dotnet add package Mafesoft.Logging.Ostrakon.Http
+```
+
+In a .NET MAUI app:
+
+```shell
+dotnet add package Mafesoft.Logging.Ostrakon.Maui
 ```
 
 ## Quick start
@@ -157,7 +175,8 @@ providers keep their settings; each key turns on a target, and its value is that
 
 `File` and `Console` accept `true`, or an object with their settings; `false` switches a target off. The key of a
 target package works without code: Ostrakon loads `Mafesoft.Logging.Ostrakon.{Key}` the first time it meets the key.
-A wrong key or value does not stop the application: it is ignored and reported in the self-log. Every option is in
+A wrong key or value does not stop the application: it is ignored and reported in the self-log. With `reloadOnChange`,
+the default of the .NET hosts, a change to the section turns targets on, off or changes them without a restart. Every option is in
 [Configuration](docs/configuration.md); the tutorial walks through it in [chapter 5](docs/tutorial/05-from-appsettings.md).
 
 ## How it works
@@ -188,6 +207,19 @@ request per batch, with `TraceId` and `SpanId` linking each log to its trace. Wi
 its projects: the logs appear in the dashboard with no settings. See [Targets](docs/targets.md#opentelemetry) and
 [chapter 11](docs/tutorial/11-opentelemetry-and-aspire.md).
 
+## Shipping logs to a server
+
+```csharp
+builder.Logging.AddOstrakon(o => o
+    .ToFile()
+    .ToHttp("https://logs.example.com/ingest", h => h.Headers["X-Api-Key"] = apiKey));
+```
+
+Each batch is one `POST` to an endpoint of your own: a JSON array of the same objects as the JSON Lines files,
+compressed with gzip, with the headers you choose. The server decides where the logs go; in ASP.NET Core the endpoint
+is a few lines of Minimal API. From `appsettings.json`: `"Http": "https://logs.example.com/ingest"`, or an object with
+`Url` and `Headers`. See [Targets](docs/targets.md#http) and [chapter 12](docs/tutorial/12-shipping-logs-to-a-server.md).
+
 ## Extending Ostrakon
 
 A new target is one method:
@@ -207,19 +239,29 @@ of the tutorial and the runnable [`samples/CustomTarget`](samples/CustomTarget).
 
 ## .NET MAUI
 
-MAUI uses the same `Microsoft.Extensions.Logging`, so Ostrakon is set up in `MauiProgram.cs` just like in a server app;
-[`samples/MauiSample`](samples/MauiSample) logs to the app data folder with the core package. See [.NET MAUI](docs/maui.md).
+MAUI uses the same `Microsoft.Extensions.Logging`, so Ostrakon is set up in `MauiProgram.cs` just like in a server app:
+
+```csharp
+builder.Logging.AddOstrakon(o => o
+    .UseMauiDefaults()
+    .ToHttp("https://logs.example.com/ingest", h => h.Headers["X-Api-Key"] = apiKey));
+```
+
+`UseMauiDefaults()` moves Ostrakon's files to the app data folder, keeps the batches of the remote targets in an
+offline buffer on disk while the phone has no network, flushes when the app goes to the background and adds the
+device and an anonymous session id to every entry. See [.NET MAUI](docs/maui.md) and
+[`samples/MauiSample`](samples/MauiSample).
 
 ## Documentation
 
 | Document | What it is |
 |---|---|
-| [Tutorial](docs/tutorial/README.md) | 11 chapters, from the first log to OpenTelemetry, each with a runnable lesson whose output is tested |
+| [Tutorial](docs/tutorial/README.md) | 12 chapters, from the first log to OpenTelemetry and HTTP, each with a runnable lesson whose output is tested |
 | [Design document](docs/DESIGN.md) | Goals, architecture, data model, configuration, defaults and their reasons, reliability, extension points, targets |
 | [Configuration](docs/configuration.md) | `AddOstrakon()` in code and from `appsettings.json`, the File and Console options, the pipeline options |
 | [Targets](docs/targets.md) | Every target package, its defaults and dependencies |
-| [Extending Ostrakon](docs/extending.md) | Targets, enrichers, formatters, publishing a target package |
-| [.NET MAUI](docs/maui.md) | Logging from client apps |
+| [Extending Ostrakon](docs/extending.md) | Targets, enrichers, formatters, wrappers, publishing a target package |
+| [.NET MAUI](docs/maui.md) | Logging from client apps: `UseMauiDefaults()`, the offline buffer, the rules for clients |
 
 ## Build and test
 
@@ -234,9 +276,9 @@ dotnet run --project samples/Ostrakon.Tutorial -- all   # run the tutorial lesso
 
 | Folder | Content |
 |---|---|
-| `src` | `Ostrakon` (the core, with the file and console targets), `Ostrakon.OpenTelemetry`, and the projects of the next targets, empty placeholders until their version |
+| `src` | `Ostrakon` (the core, with the file and console targets), `Ostrakon.OpenTelemetry`, `Ostrakon.Http`, `Ostrakon.Maui`, and the projects of the next targets, empty placeholders until their version |
 | `tests` | `Ostrakon.Tests`, the unit tests; `Ostrakon.Tutorial.Tests`, the output of every lesson checked against its chapter; `Ostrakon.IntegrationTests`, the remote targets against emulators and containers |
-| `samples` | `Ostrakon.Tutorial`, the lessons of the tutorial; [`MinimalApi`](samples/MinimalApi), `AddOstrakon()` in one line; [`CustomTarget`](samples/CustomTarget), a webhook target; [`MauiSample`](samples/MauiSample), a .NET MAUI app for Android and iOS |
+| `samples` | `Ostrakon.Tutorial`, the lessons of the tutorial; [`MinimalApi`](samples/MinimalApi), `AddOstrakon()` in one line and a collection endpoint for `ToHttp`; [`CustomTarget`](samples/CustomTarget), a webhook target; [`MauiSample`](samples/MauiSample), a .NET MAUI app for Android and iOS with `UseMauiDefaults()` and `ToHttp` |
 | `docs` | The tutorial, the design document and the reference pages |
 
 Projects use short names (`Ostrakon`, `Ostrakon.OpenTelemetry`, ...); the assemblies, root namespaces and NuGet packages are

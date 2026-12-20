@@ -49,7 +49,12 @@ internal sealed class TargetRunner
 
     public Task Completion => _loop;
 
-    public void Start() => _loop = Task.Run(RunAsync);
+    /// <summary>Starts writing; after <paramref name="after"/> completes, if given.</summary>
+    /// <param name="after">
+    /// The targets this one replaces after a reload: they finish writing what they were given before this one starts,
+    /// so two file targets never write the same file at once. Meanwhile its batches wait in its buffer.
+    /// </param>
+    public void Start(Task? after = null) => _loop = Task.Run(() => RunAsync(after));
 
     /// <summary>
     /// Creates the target on the calling thread, before the pipeline starts. The factory resolves
@@ -111,9 +116,21 @@ internal sealed class TargetRunner
         await done.Task.ConfigureAwait(false);
     }
 
-    private async Task RunAsync()
+    private async Task RunAsync(Task? after)
     {
         OstrakonContext.MarkInternal();
+
+        if (after is not null)
+        {
+            try
+            {
+                await after.ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // The runners it replaces never throw; whatever happened there, this one writes.
+            }
+        }
 
         // Initialize right away rather than at the first write, so setup errors show up early.
         if (_target is not null)

@@ -96,4 +96,4 @@ The collector refused 2 requests
 - Properties become attributes; `TraceId` and `SpanId` link each log to its trace.
 - A failed export is retried, then saved in the fallback file, as for every target.
 
-This is the last chapter of the tutorial.
+Next: [12. Shipping logs to a server](12-shipping-logs-to-a-server.md)
