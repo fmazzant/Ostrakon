@@ -151,6 +151,7 @@ In order of importance; the first covers almost every case. The tutorial writes 
 | **Target** | `IOstrakonTarget.WriteAsync(batch, ct)`; optionally `OstrakonTarget` with `InitializeAsync`, `FlushAsync`, `DisposeAsync` | In the background, one call at a time per target |
 | **Enricher** | `IOstrakonEnricher.Enrich(LogEntryBuilder)` | On the calling thread, for every entry |
 | **Formatter** | `IOstrakonFormatter.Format(entry, writer)` | In the background, for text targets |
+| **Wrapper** | `OstrakonBuilder.WrapTargets((target, services) => ...)` | When each target is created; the wrapper writes in its place |
 
 A third-party target package follows the conventions of the official ones: its own namespace (`Mafesoft.Logging.Ostrakon.*` is reserved), a `To<Name>(...)` extension with the one essential parameter and a `minLevel`, and optionally a configuration key.
 
@@ -161,6 +162,7 @@ A third-party target package follows the conventions of the official ones: its o
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` | `OpenTelemetry` | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | `Http` | 1.1.0 |
+| `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | | 1.1.0 |
 
 The core package depends only on `Microsoft.Extensions.*`; each remote target is a package of its own, so an application downloads only what it uses. The defaults, dependencies and settings of each are in [Targets](targets.md).
 
@@ -171,6 +173,10 @@ Logs are exported over OTLP, gRPC or HTTP/protobuf, with OpenTelemetry's own exp
 ### HTTP
 
 Each batch is **one `POST`** to an endpoint of the application's own: a JSON array whose elements are the JSON objects of the files, written by the same formatter, so a server reads what it would read in a file. The body is compressed with gzip, since log lines repeat themselves, and the headers of the options carry an API key or a token. The package depends only on `HttpClient`: the platform's handler on Android and iOS, a pooled `SocketsHttpHandler` that renews its connections elsewhere. An answer other than 2xx throws, with the same retries, circuit and fallback as every target. Its configuration key is the first that takes an object besides a value, registered with `OstrakonConfiguration.RegisterSection`.
+
+### Client applications
+
+MAUI apps log through the same MEL, but on scattered devices that are often offline and can be killed at any time. `UseMauiDefaults()` adapts the pipeline instead of adding a second one: the fallback folder moves to the app data folder; the remote targets are wrapped, through `WrapTargets`, in an **offline buffer** that sends a batch straight away when nothing is waiting and otherwise keeps it in a capped file on disk, sent oldest first when the endpoint answers again, also at the next launch (a failed send is not an error there: the buffer is the fallback, so no retries are spent offline); the provider is flushed when a window is stopped or destroyed; an enricher adds the device and an anonymous session id. The package uses only the cross-platform API of MAUI and targets `net10.0`, so it builds without the MAUI workload. A client never connects to a database: it sends to an endpoint of its own (`ToHttp`) or to a collector (`ToOpenTelemetry`). See [.NET MAUI](maui.md).
 
 ## Solution structure
 

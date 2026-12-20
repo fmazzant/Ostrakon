@@ -44,4 +44,7 @@ public sealed class OstrakonOptions
 
     /// <summary>How long shutdown waits for pending entries to be written. Default: 5 seconds.</summary>
     public TimeSpan ShutdownTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>The wrappers of <see cref="OstrakonBuilder.WrapTargets"/>, applied to every target when it is created.</summary>
+    internal List<Func<IOstrakonTarget, IServiceProvider, IOstrakonTarget>> TargetWrappers { get; } = [];
 }

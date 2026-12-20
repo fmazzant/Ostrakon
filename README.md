@@ -80,6 +80,7 @@ covers the same scenarios with far less configuration:
 | Trace correlation | `TraceId` and `SpanId` from `Activity.Current` on every entry. See [chapter 10](docs/tutorial/10-traces-and-spans.md) |
 | OpenTelemetry and .NET Aspire | OTLP over gRPC or HTTP/protobuf, the endpoint from the `OTEL_*` variables. See [OpenTelemetry and .NET Aspire](#opentelemetry-and-net-aspire) |
 | HTTP endpoints | One `POST` per batch, a gzip-compressed JSON array, an API key in a header, to an endpoint of your own. See [Shipping logs to a server](#shipping-logs-to-a-server) |
+| .NET MAUI | `UseMauiDefaults()`: an offline buffer on disk, a flush when the app goes to the background, the device on every entry. See [.NET MAUI](#net-maui) |
 | Extensible | Targets, enrichers and formatters, each one small interface. See [Extending Ostrakon](#extending-ostrakon) |
 | Native AOT and trimming | No reflection in the core; configuration keys from an explicit registry. See the [design document](docs/DESIGN.md#reliability) |
 
@@ -94,6 +95,7 @@ only download what you use. All the packages target `net10.0` and share the same
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon) | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` | `OpenTelemetry` | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon.OpenTelemetry?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.OpenTelemetry) | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | `Http` | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon.Http?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.Http) | 1.1.0 |
+| `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon.Maui?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.Maui) | 1.1.0 |
 <!-- markdownlint-enable MD013 -->
 
 Defaults, dependencies and configuration keys of each package are in [Targets](docs/targets.md).
@@ -114,6 +116,12 @@ With the HTTP target:
 
 ```shell
 dotnet add package Mafesoft.Logging.Ostrakon.Http
+```
+
+In a .NET MAUI app:
+
+```shell
+dotnet add package Mafesoft.Logging.Ostrakon.Maui
 ```
 
 ## Quick start
@@ -230,8 +238,18 @@ of the tutorial and the runnable [`samples/CustomTarget`](samples/CustomTarget).
 
 ## .NET MAUI
 
-MAUI uses the same `Microsoft.Extensions.Logging`, so Ostrakon is set up in `MauiProgram.cs` just like in a server app;
-[`samples/MauiSample`](samples/MauiSample) logs to the app data folder with the core package. See [.NET MAUI](docs/maui.md).
+MAUI uses the same `Microsoft.Extensions.Logging`, so Ostrakon is set up in `MauiProgram.cs` just like in a server app:
+
+```csharp
+builder.Logging.AddOstrakon(o => o
+    .UseMauiDefaults()
+    .ToHttp("https://logs.example.com/ingest", h => h.Headers["X-Api-Key"] = apiKey));
+```
+
+`UseMauiDefaults()` moves Ostrakon's files to the app data folder, keeps the batches of the remote targets in an
+offline buffer on disk while the phone has no network, flushes when the app goes to the background and adds the
+device and an anonymous session id to every entry. See [.NET MAUI](docs/maui.md) and
+[`samples/MauiSample`](samples/MauiSample).
 
 ## Documentation
 
@@ -241,8 +259,8 @@ MAUI uses the same `Microsoft.Extensions.Logging`, so Ostrakon is set up in `Mau
 | [Design document](docs/DESIGN.md) | Goals, architecture, data model, configuration, defaults and their reasons, reliability, extension points, targets |
 | [Configuration](docs/configuration.md) | `AddOstrakon()` in code and from `appsettings.json`, the File and Console options, the pipeline options |
 | [Targets](docs/targets.md) | Every target package, its defaults and dependencies |
-| [Extending Ostrakon](docs/extending.md) | Targets, enrichers, formatters, publishing a target package |
-| [.NET MAUI](docs/maui.md) | Logging from client apps |
+| [Extending Ostrakon](docs/extending.md) | Targets, enrichers, formatters, wrappers, publishing a target package |
+| [.NET MAUI](docs/maui.md) | Logging from client apps: `UseMauiDefaults()`, the offline buffer, the rules for clients |
 
 ## Build and test
 
@@ -257,7 +275,7 @@ dotnet run --project samples/Ostrakon.Tutorial -- all   # run the tutorial lesso
 
 | Folder | Content |
 |---|---|
-| `src` | `Ostrakon` (the core, with the file and console targets), `Ostrakon.OpenTelemetry`, `Ostrakon.Http`, and the projects of the next targets, empty placeholders until their version |
+| `src` | `Ostrakon` (the core, with the file and console targets), `Ostrakon.OpenTelemetry`, `Ostrakon.Http`, `Ostrakon.Maui`, and the projects of the next targets, empty placeholders until their version |
 | `tests` | `Ostrakon.Tests`, the unit tests; `Ostrakon.Tutorial.Tests`, the output of every lesson checked against its chapter; `Ostrakon.IntegrationTests`, the remote targets against emulators and containers |
 | `samples` | `Ostrakon.Tutorial`, the lessons of the tutorial; [`MinimalApi`](samples/MinimalApi), `AddOstrakon()` in one line; [`CustomTarget`](samples/CustomTarget), a webhook target; [`MauiSample`](samples/MauiSample), a .NET MAUI app for Android and iOS |
 | `docs` | The tutorial, the design document and the reference pages |

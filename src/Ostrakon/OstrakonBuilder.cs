@@ -61,7 +61,26 @@ public sealed class OstrakonBuilder
     public OstrakonBuilder To(Func<IServiceProvider, IOstrakonTarget> factory, LogLevel minLevel = LogLevel.Trace)
     {
         ArgumentNullException.ThrowIfNull(factory);
-        _targets.Add(new TargetRegistration(factory, minLevel));
+        _targets.Add(new TargetRegistration(sp => Wrap(factory(sp), sp), minLevel));
+        return this;
+    }
+
+    /// <summary>
+    /// Wraps every target in another one, for instance to keep its batches on disk while the network is down.
+    /// It applies to the targets added before and after this call and to those of <c>Logging:Ostrakon</c>.
+    /// </summary>
+    /// <param name="wrapper">
+    /// Receives each target when it is created and returns the target to use: a new one that writes to it,
+    /// or the same one to leave it as it is. Wrappers run in the order they were added.
+    /// </param>
+    /// <remarks>
+    /// The wrapper is the target Ostrakon sees: its type name is the one of the fallback file and of the self-log,
+    /// it must dispose the target it wraps, and it gets the retries, the circuit breaker and the fallback.
+    /// </remarks>
+    public OstrakonBuilder WrapTargets(Func<IOstrakonTarget, IServiceProvider, IOstrakonTarget> wrapper)
+    {
+        ArgumentNullException.ThrowIfNull(wrapper);
+        Options.TargetWrappers.Add(wrapper);
         return this;
     }
 
@@ -79,6 +98,18 @@ public sealed class OstrakonBuilder
     {
         _enrichers.Add(sp => ActivatorUtilities.CreateInstance<TEnricher>(sp));
         return this;
+    }
+
+    // The wrappers are read when the target is created, at the first entry: by then every AddOstrakon call has run.
+    // They are kept in the options, which the builder of Logging:Ostrakon shares with this one.
+    private IOstrakonTarget Wrap(IOstrakonTarget target, IServiceProvider services)
+    {
+        foreach (var wrapper in Options.TargetWrappers)
+        {
+            target = wrapper(target, services) ?? throw new InvalidOperationException("A target wrapper returned null.");
+        }
+
+        return target;
     }
 
     /// <summary>Changes the pipeline settings.</summary>
