@@ -277,7 +277,7 @@ dotnet run --project samples/Ostrakon.Tutorial -- all   # run the tutorial lesso
 |---|---|
 | `src` | `Ostrakon` (the core, with the file and console targets), `Ostrakon.OpenTelemetry`, `Ostrakon.Http`, `Ostrakon.Maui`, and the projects of the next targets, empty placeholders until their version |
 | `tests` | `Ostrakon.Tests`, the unit tests; `Ostrakon.Tutorial.Tests`, the output of every lesson checked against its chapter; `Ostrakon.IntegrationTests`, the remote targets against emulators and containers |
-| `samples` | `Ostrakon.Tutorial`, the lessons of the tutorial; [`MinimalApi`](samples/MinimalApi), `AddOstrakon()` in one line; [`CustomTarget`](samples/CustomTarget), a webhook target; [`MauiSample`](samples/MauiSample), a .NET MAUI app for Android and iOS |
+| `samples` | `Ostrakon.Tutorial`, the lessons of the tutorial; [`MinimalApi`](samples/MinimalApi), `AddOstrakon()` in one line and a collection endpoint for `ToHttp`; [`CustomTarget`](samples/CustomTarget), a webhook target; [`MauiSample`](samples/MauiSample), a .NET MAUI app for Android and iOS with `UseMauiDefaults()` and `ToHttp` |
 | `docs` | The tutorial, the design document and the reference pages |
 
 Projects use short names (`Ostrakon`, `Ostrakon.OpenTelemetry`, ...); the assemblies, root namespaces and NuGet packages are
