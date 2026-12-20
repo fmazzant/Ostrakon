@@ -37,7 +37,7 @@ Logs are written to `logs/MinimalApi-{yyyyMMdd}.jsonl` in the application folder
 
 ## Change the configuration
 
-Add keys to the `Logging:Ostrakon` section, no code changes needed. In 1.0.0 the keys are `File` (`true` or a folder) and `Console`; each target package adds its own, see [Targets](../../docs/targets.md):
+Add keys to the `Logging:Ostrakon` section, no code changes needed. The core package has the keys `File` (`true` or a folder) and `Console`; each target package adds its own, such as `Http`, see [Targets](../../docs/targets.md):
 
 ```json
 "Logging": {

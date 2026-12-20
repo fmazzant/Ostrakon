@@ -12,7 +12,7 @@
   <!-- Version: always major.minor.patch. Packages, assemblies and samples share it. -->
   <PropertyGroup>
     <Version>1.1.0</Version>
-    <!-- Keep the informational version as 1.0.0, without the "+commit" suffix the SDK appends. -->
+    <!-- Keep the informational version equal to <Version>, without the "+commit" suffix the SDK appends. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>
