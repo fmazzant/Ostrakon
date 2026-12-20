@@ -4,7 +4,7 @@ Author: Federico Mazzanti
 
 ## Summary
 
-Ostrakon is a simple, near-zero-config logging library for .NET. It is a provider of `Microsoft.Extensions.Logging` (MEL) with an asynchronous, batched pipeline and pluggable **targets**: files, the console and OpenTelemetry. The name comes from the *ostraka*, the pottery shards on which the ancient Greeks wrote accounts, receipts and notes: simple records, written on whatever medium was at hand.
+Ostrakon is a simple, near-zero-config logging library for .NET. It is a provider of `Microsoft.Extensions.Logging` (MEL) with an asynchronous, batched pipeline and pluggable **targets**: files, the console, OpenTelemetry and HTTP endpoints. The name comes from the *ostraka*, the pottery shards on which the ancient Greeks wrote accounts, receipts and notes: simple records, written on whatever medium was at hand.
 
 The main decisions:
 
@@ -160,12 +160,17 @@ A third-party target package follows the conventions of the official ones: its o
 |---|---|---|---|
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` | `OpenTelemetry` | 1.0.0 |
+| `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | `Http` | 1.1.0 |
 
 The core package depends only on `Microsoft.Extensions.*`; each remote target is a package of its own, so an application downloads only what it uses. The defaults, dependencies and settings of each are in [Targets](targets.md).
 
 ### OpenTelemetry
 
 Logs are exported over OTLP, gRPC or HTTP/protobuf, with OpenTelemetry's own exporter, **one export per batch**: the exporter's processor never exports on its own schedule. Endpoint, protocol, headers and service name fall back to the standard `OTEL_*` variables, which is what makes a .NET Aspire project work with no settings. A failed export throws, so the batch gets the retries, circuit and fallback of every target.
+
+### HTTP
+
+Each batch is **one `POST`** to an endpoint of the application's own: a JSON array whose elements are the JSON objects of the files, written by the same formatter, so a server reads what it would read in a file. The body is compressed with gzip, since log lines repeat themselves, and the headers of the options carry an API key or a token. The package depends only on `HttpClient`: the platform's handler on Android and iOS, a pooled `SocketsHttpHandler` that renews its connections elsewhere. An answer other than 2xx throws, with the same retries, circuit and fallback as every target. Its configuration key is the first that takes an object besides a value, registered with `OstrakonConfiguration.RegisterSection`.
 
 ## Solution structure
 

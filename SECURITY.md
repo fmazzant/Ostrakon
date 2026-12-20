@@ -36,5 +36,6 @@ application keeps its other secrets (user secrets, environment variables, a key 
 committed to the repository; the standard configuration of .NET reads all of them into the same section.
 
 A client application (.NET MAUI, desktop) must never contain the connection string of a database or a storage account:
-anyone can extract it from the package. On a client send the logs only to a collector of your own
-(`ToOpenTelemetry`), and let the server write to the databases. See [.NET MAUI](docs/maui.md).
+anyone can extract it from the package. On a client send the logs only to an endpoint of your own (`ToHttp`) or to
+a collector (`ToOpenTelemetry`), and let the server write to the databases. An API key sent with `ToHttp` can be
+extracted too: let it identify the application, not grant more than writing logs, and limit the requests on the server. See [.NET MAUI](docs/maui.md).

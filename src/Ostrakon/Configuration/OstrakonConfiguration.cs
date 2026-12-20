@@ -99,6 +99,27 @@ public static class OstrakonConfiguration
         };
     }
 
+    /// <summary>
+    /// Registers a configuration key whose value can also be an object with the target's settings. When the key is
+    /// present in the <c>Logging:Ostrakon</c> section (and is not <c>false</c>), <paramref name="apply"/> is called
+    /// with its section: <see cref="IConfigurationSection.Value"/> holds a plain value, the children an object.
+    /// </summary>
+    /// <remarks>
+    /// Read the settings one by one, without the configuration binder, so the key works with trimming and Native AOT.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// OstrakonConfiguration.RegisterSection("Webhook", (b, section) =&gt;
+    ///     b.ToWebhook(section.Value ?? section["Url"]!, w =&gt; w.Secret = section["Secret"]));
+    /// </code>
+    /// </example>
+    public static void RegisterSection(string key, Action<OstrakonBuilder, IConfigurationSection> apply)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(apply);
+        s_keys[key] = apply;
+    }
+
     /// <summary>Whether the section has keys for Ostrakon, besides the <c>LogLevel</c> filters.</summary>
     internal static bool HasKeys(IConfiguration section) => Keys(section).Any();
 

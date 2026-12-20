@@ -89,7 +89,7 @@ The object form takes the same names as the options in code. `Formatter` is `Jso
 
 With `"Formatter": "PlainText"` the files get the `.log` extension, with `"JsonIndented"` the `.json` extension, unless `FileExtension` says otherwise. A setting with an unknown name or an invalid value keeps its default and is reported in the self-log. A custom formatter can only be set in code.
 
-A key set to `false` is skipped. Unknown keys and keys without a value are ignored and reported in the [self-log](DESIGN.md#reliability). Target packages register their own key (for example `"OpenTelemetry": "http://collector:4317"`), see [Targets](targets.md).
+A key set to `false` is skipped. Unknown keys and keys without a value are ignored and reported in the [self-log](DESIGN.md#reliability). Target packages register their own key (for example `"OpenTelemetry": "http://collector:4317"`, or `"Http"` with a URL or an object with its settings), see [Targets](targets.md).
 
 `LogLevel` inside the section keeps its standard meaning: level filters for Ostrakon only. For example, `"Ostrakon": { "LogLevel": { "Default": "Warning" }, ... }` keeps Information entries out of Ostrakon's targets while other providers still get them.
 

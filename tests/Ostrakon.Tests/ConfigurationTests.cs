@@ -102,6 +102,29 @@ public class ConfigurationTests
     }
 
     [Fact]
+    public void RegisterSection_receives_a_value_or_an_object_and_never_false()
+    {
+        var received = new List<string>();
+        OstrakonConfiguration.RegisterSection("UnitTestSectionKey", (builder, section) =>
+        {
+            received.Add(section.Value ?? $"Url={section["Url"]}");
+            builder.To(new CollectingTarget());
+        });
+
+        Assert.Single(Apply(Section(("UnitTestSectionKey", "http://a"))).Targets);
+        Assert.Single(Apply(Section(("UnitTestSectionKey:Url", "http://b"))).Targets);
+        Assert.Empty(Apply(Section(("UnitTestSectionKey", "false"))).Targets);
+        Assert.Equal(["http://a", "Url=http://b"], received);
+    }
+
+    [Fact]
+    public void RegisterSection_validates_its_arguments()
+    {
+        Assert.Throws<ArgumentException>(() => OstrakonConfiguration.RegisterSection(" ", (_, _) => { }));
+        Assert.Throws<ArgumentNullException>(() => OstrakonConfiguration.RegisterSection("Key", null!));
+    }
+
+    [Fact]
     public void File_and_Console_accept_an_object_with_their_settings()
         => Assert.Equal(2, Apply(Section(("File:Formatter", "PlainText"), ("Console:Formatter", "JsonLines"))).Targets.Count);
 

@@ -15,6 +15,7 @@ A hands-on path through Ostrakon, one idea at a time. Each chapter explains one 
 | [9. Enrichers and formatters](09-enrichers-and-formatters.md) | `IOstrakonEnricher` on the thread that logs, `Add` that never replaces, the built-in `MachineName`, `Application`, `Environment`; `IOstrakonFormatter` for the file and console targets, a CSV file of your own | `9` |
 | [10. Traces and spans](10-traces-and-spans.md) | `TraceId` and `SpanId` from `Activity.Current` on every entry: the lines of one request found together, a child span, no ids outside a request, W3C and hierarchical ids | `10` |
 | [11. OpenTelemetry and .NET Aspire](11-opentelemetry-and-aspire.md) | `ToOpenTelemetry(endpoint)`: OTLP over gRPC or HTTP/protobuf, one request per batch, properties as attributes, the trace context; `ToOpenTelemetry()` from the `OTEL_*` variables of an Aspire AppHost; a collector that refuses, and the fallback file | `11` |
+| [12. Shipping logs to a server](12-shipping-logs-to-a-server.md) | `ToHttp(url)`: one `POST` per batch, a JSON array compressed with gzip, an API key in `Headers`; the collection endpoint as a Minimal API with request decompression; an endpoint that refuses, and the fallback file | `12` |
 
 ## Running the lessons
 
@@ -33,4 +34,4 @@ The code of each lesson is in [`samples/Ostrakon.Tutorial/Lessons`](../../sample
 
 Every chapter shows the exact output of its lesson, in the first `text` block after its heading "Run it". The tests in [`tests/Ostrakon.Tutorial.Tests`](../../tests/Ostrakon.Tutorial.Tests) run each lesson and read that block from the chapter itself: if the output differs, the test fails. So the tutorial always matches the code, and a change that would make it wrong cannot go unnoticed.
 
-Status: version 1.0.0, the core package and the OpenTelemetry target, is covered by chapters 1 to 11. The tutorial grows with the code: every change that adds a feature adds or extends a chapter ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
+Status: version 1.1.0, the core package, the OpenTelemetry target and the HTTP target, is covered by chapters 1 to 12. The tutorial grows with the code: every change that adds a feature adds or extends a chapter ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
