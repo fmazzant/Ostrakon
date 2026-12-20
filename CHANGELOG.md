@@ -5,6 +5,29 @@ All notable changes to the `Mafesoft.Logging.Ostrakon*` packages are documented 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - Unreleased
+
+### Added
+
+- `Mafesoft.Logging.Ostrakon.Http` (`ToHttp(url)`, `"Http"` key): POSTs each batch to a collection endpoint of your own
+  as a JSON array of the entries, the same objects as the JSON Lines files, compressed with gzip, with optional headers
+  such as an API key. A response other than 2xx gets the retries, circuit breaker and fallback of every target. No
+  dependencies beyond `HttpClient`. ([#3](https://github.com/fmazzant/Ostrakon/issues/3))
+- `Mafesoft.Logging.Ostrakon.Maui` (`UseMauiDefaults()`): the fallback files and the self-log in the app data folder,
+  an offline buffer on disk for the remote targets (sent oldest first when the endpoint answers again, also at the next
+  launch, capped at 5 MB with the low levels dropped first), a flush when the app goes to the background, and
+  `AppVersion`, `Platform`, `OsVersion`, `DeviceModel` and an anonymous `SessionId` on every entry. Android and iOS.
+  ([#4](https://github.com/fmazzant/Ostrakon/issues/4))
+- The `Logging:Ostrakon` section is followed while the application runs (`reloadOnChange`): a key added, removed, set
+  to `false` or with a changed setting turns its target on, off or replaces it, without a restart; the targets of the
+  unchanged keys are kept, and a target turned off writes the entries it already received before it is disposed.
+  ([#13](https://github.com/fmazzant/Ostrakon/issues/13))
+- `OstrakonBuilder.WrapTargets`: wraps every target, of the code and of the configuration, in another one.
+- `OstrakonConfiguration.RegisterSection`: a configuration key whose value can also be an object with the settings.
+- Tutorial chapter 12, "Shipping logs to a server"; chapter 5 shows a change of the configuration at runtime.
+- `samples/MauiSample` ships its logs with `UseMauiDefaults()` and `ToHttp`; `samples/MinimalApi` has the collection
+  endpoint `POST /ingest`. ([#5](https://github.com/fmazzant/Ostrakon/issues/5))
+
 ## [1.0.1] - 2026-12-12
 
 ### Fixed
