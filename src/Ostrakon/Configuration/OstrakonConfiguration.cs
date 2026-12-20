@@ -39,6 +39,9 @@ public static class OstrakonConfiguration
     // The official target packages: Mafesoft.Logging.Ostrakon.{Key}, e.g. Mafesoft.Logging.Ostrakon.OpenTelemetry.
     private const string PackagePrefix = "Mafesoft.Logging.Ostrakon.";
 
+    // The signature of the zero-config file target, used when the section has no keys.
+    private const string DefaultSignature = "(default)";
+
     private static readonly ConcurrentDictionary<string, Action<OstrakonBuilder, IConfigurationSection>> s_keys =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -130,34 +133,95 @@ public static class OstrakonConfiguration
     {
         foreach (var child in Keys(section))
         {
-            var path = $"{SectionPath}:{child.Key}";
-            var value = child.Value;
-            if (value is null && !child.GetChildren().Any())
-            {
-                SelfLog.Write($"Configuration key '{path}' has no value and was ignored.");
-                continue;
-            }
+            ApplyKey(builder, child);
+        }
+    }
 
-            if (bool.TryParse(value, out var enabled) && !enabled)
+    /// <summary>
+    /// Reads the targets of the section, one group per key, each with the signature of its settings: a reload
+    /// replaces the targets of a key only when its signature changes. Without keys, the default file target.
+    /// </summary>
+    /// <param name="parent">The builder of the application: its services and its options (and so its wrappers).</param>
+    /// <param name="section">The content of <c>Logging:Ostrakon</c>, if any.</param>
+    /// <param name="enrichers">The enrichers that the keys added.</param>
+    internal static IReadOnlyList<ConfiguredTargets> ReadTargets(
+        OstrakonBuilder parent,
+        IConfiguration? section,
+        out IReadOnlyList<Func<IServiceProvider, IOstrakonEnricher>> enrichers)
+    {
+        var groups = new List<ConfiguredTargets>();
+        var added = new List<Func<IServiceProvider, IOstrakonEnricher>>();
+        if (section is null || !HasKeys(section))
+        {
+            var builder = new OstrakonBuilder(parent.Services, parent.Options);
+            builder.ToFile();
+            groups.Add(new ConfiguredTargets(DefaultSignature, [.. builder.Targets]));
+        }
+        else
+        {
+            foreach (var child in Keys(section))
             {
-                continue;
-            }
+                var builder = new OstrakonBuilder(parent.Services, parent.Options);
+                ApplyKey(builder, child);
+                if (builder.Targets.Count > 0)
+                {
+                    groups.Add(new ConfiguredTargets(Signature(child), [.. builder.Targets]));
+                }
 
-            if (!s_keys.TryGetValue(child.Key, out var apply)
-                && !(TryLoadTargetPackage(child.Key) && s_keys.TryGetValue(child.Key, out apply)))
-            {
-                SelfLog.Write($"Configuration key '{path}' is unknown and was ignored. Is the target's package installed and registered?");
-                continue;
+                added.AddRange(builder.Enrichers);
             }
+        }
 
-            try
+        enrichers = added;
+        return groups;
+    }
+
+    /// <summary>The key and every setting under it, sorted: two equal signatures mean the same targets.</summary>
+    private static string Signature(IConfigurationSection key)
+    {
+        var text = new System.Text.StringBuilder();
+        void Append(IConfigurationSection section, string path)
+        {
+            text.Append(path).Append('=').Append(section.Value).Append('\n');
+            foreach (var child in section.GetChildren().OrderBy(static c => c.Key, StringComparer.OrdinalIgnoreCase))
             {
-                apply(builder, child);
+                Append(child, path + ":" + child.Key.ToUpperInvariant());
             }
-            catch (Exception ex)
-            {
-                SelfLog.Write($"Configuration key '{path}' could not be applied.", ex);
-            }
+        }
+
+        Append(key, key.Key.ToUpperInvariant());
+        return text.ToString();
+    }
+
+    private static void ApplyKey(OstrakonBuilder builder, IConfigurationSection child)
+    {
+        var path = $"{SectionPath}:{child.Key}";
+        var value = child.Value;
+        if (value is null && !child.GetChildren().Any())
+        {
+            SelfLog.Write($"Configuration key '{path}' has no value and was ignored.");
+            return;
+        }
+
+        if (bool.TryParse(value, out var enabled) && !enabled)
+        {
+            return;
+        }
+
+        if (!s_keys.TryGetValue(child.Key, out var apply)
+            && !(TryLoadTargetPackage(child.Key) && s_keys.TryGetValue(child.Key, out apply)))
+        {
+            SelfLog.Write($"Configuration key '{path}' is unknown and was ignored. Is the target's package installed and registered?");
+            return;
+        }
+
+        try
+        {
+            apply(builder, child);
+        }
+        catch (Exception ex)
+        {
+            SelfLog.Write($"Configuration key '{path}' could not be applied.", ex);
         }
     }
 

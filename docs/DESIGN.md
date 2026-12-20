@@ -106,6 +106,10 @@ An official target package registers its key in a **module initializer**, and Os
 
 The section is read when the provider is created, after the service container is built: what a key does can add targets, not register services.
 
+### Reload
+
+The provider follows the **reload token** of its section, so a file read with `reloadOnChange` (the default of the .NET hosts) changes the targets while the application runs, without a restart. The section is read again key by key, and each key gets a **signature**, its name and every setting under it: a key whose signature did not change keeps its targets; the targets of a key removed, set to `false` or changed are replaced. The change is a marker written in the queue, so the dispatcher applies it at an exact point: the entries queued before it go to the old targets, those after it to the new ones. The old targets write what they were given, flush and are disposed, and the new ones start after them, so a file target replaced by another never writes the same file at once with it; shutdown waits for them too. The targets of the code, the pipeline options and the enrichers never change; the level filters already reload through MEL.
+
 ### Mistakes
 
 A key nobody knows, a key without a value, a setting with an unknown name or a value that does not parse are **ignored, the default kept, and reported in the self-log**. The configuration is often edited by hand on a server: a typo must not keep the application from starting.

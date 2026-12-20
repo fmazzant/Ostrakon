@@ -93,6 +93,17 @@ A key set to `false` is skipped. Unknown keys and keys without a value are ignor
 
 `LogLevel` inside the section keeps its standard meaning: level filters for Ostrakon only. For example, `"Ostrakon": { "LogLevel": { "Default": "Warning" }, ... }` keeps Information entries out of Ostrakon's targets while other providers still get them.
 
+## Changes while the application runs
+
+The `Logging:Ostrakon` section is followed while the application runs: with `reloadOnChange`, the default of `WebApplication.CreateBuilder` and `Host.CreateApplicationBuilder` for `appsettings.json`, a change to the file applies without a restart.
+
+- **A key added** turns its target on; **a key removed or set to `false`** turns it off.
+- **A changed setting**, such as `File:Path`, `File:SplitByLevel` or the `Formatter`, replaces the target with one that has the new settings.
+- **A key that did not change** keeps its target as it is.
+- **The level filters**, `Logging:LogLevel` and `Logging:Ostrakon:LogLevel`, reload through Microsoft.Extensions.Logging, as for every provider.
+
+A target turned off or replaced writes the entries it already received, flushes and is disposed: nothing queued is lost. The entries logged after the change go to the new targets, which start once the old ones are done. The targets added in code, the pipeline options (`Configure`) and the enrichers do not change with the configuration. A mistake in the new configuration is reported in the self-log, as at startup.
+
 ## Pipeline options
 
 The defaults suit most applications; change them with `Configure`:

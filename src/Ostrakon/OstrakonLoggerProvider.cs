@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
 using Mafesoft.Logging.Ostrakon.Enrichers;
 using Mafesoft.Logging.Ostrakon.Pipeline;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Configuration;
+using Microsoft.Extensions.Primitives;
 
 namespace Mafesoft.Logging.Ostrakon;
 
@@ -19,6 +21,7 @@ public sealed class OstrakonLoggerProvider : ILoggerProvider, ISupportExternalSc
     private readonly IServiceProvider _services;
     private readonly IReadOnlyList<Func<IServiceProvider, IOstrakonEnricher>> _enricherFactories;
     private readonly Lock _enrichersLock = new();
+    private readonly IDisposable? _reload;
     private IOstrakonEnricher[]? _enrichers;
     private IExternalScopeProvider? _scopeProvider;
 
@@ -30,31 +33,29 @@ public sealed class OstrakonLoggerProvider : ILoggerProvider, ISupportExternalSc
         // Before the configuration is read, so the mistakes it reports reach the self-log file, not only Debug.
         SelfLog.Directory = OstrakonPaths.Resolve(Options.FallbackPath);
 
-        var targets = new List<TargetRegistration>(builder.Targets);
         var enrichers = new List<Func<IServiceProvider, IOstrakonEnricher>>(builder.Enrichers);
+        IReadOnlyList<ConfiguredTargets> configured = [];
+        IConfiguration? section = null;
 
         if (builder.UseConfiguration)
         {
-            // Applied to a separate builder so that the user's builder is never modified.
-            var fromConfiguration = new OstrakonBuilder(builder.Services, builder.Options);
             // Logging:Ostrakon, read like the sections of the built-in providers (Logging:Console, ...):
-            // it follows the Logging section wherever the application takes it from.
-            var section = services.GetService<ILoggerProviderConfiguration<OstrakonLoggerProvider>>()?.Configuration;
-            if (section is not null && OstrakonConfiguration.HasKeys(section))
-            {
-                OstrakonConfiguration.Apply(fromConfiguration, section);
-            }
-            else
-            {
-                fromConfiguration.ToFile();
-            }
-
-            targets.AddRange(fromConfiguration.Targets);
-            enrichers.AddRange(fromConfiguration.Enrichers);
+            // it follows the Logging section wherever the application takes it from. Each key is applied to a
+            // separate builder, so the user's builder is never modified and each key keeps its own targets.
+            section = services.GetService<ILoggerProviderConfiguration<OstrakonLoggerProvider>>()?.Configuration;
+            configured = OstrakonConfiguration.ReadTargets(builder, section, out var fromConfiguration);
+            enrichers.AddRange(fromConfiguration);
         }
 
         _enricherFactories = enrichers;
-        Pipeline = new OstrakonPipeline(Options, targets, services);
+        Pipeline = new OstrakonPipeline(Options, builder.Targets, configured, services);
+
+        if (section is not null)
+        {
+            // reloadOnChange: the targets follow the section while the application runs. The level filters
+            // (Logging:LogLevel, Logging:Ostrakon:LogLevel) already do, through Microsoft.Extensions.Logging.
+            _reload = ChangeToken.OnChange(section.GetReloadToken, () => Reload(builder, section));
+        }
     }
 
     internal OstrakonOptions Options { get; }
@@ -83,10 +84,31 @@ public sealed class OstrakonLoggerProvider : ILoggerProvider, ISupportExternalSc
     public Task FlushAsync(CancellationToken ct = default) => Pipeline.FlushAsync(ct);
 
     /// <inheritdoc />
-    public void Dispose() => Pipeline.Dispose();
+    public void Dispose()
+    {
+        _reload?.Dispose();
+        Pipeline.Dispose();
+    }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => Pipeline.DisposeAsync();
+    public ValueTask DisposeAsync()
+    {
+        _reload?.Dispose();
+        return Pipeline.DisposeAsync();
+    }
+
+    private void Reload(OstrakonBuilder builder, IConfiguration section)
+    {
+        try
+        {
+            // The enrichers of the configuration are created once: a reload changes the targets only.
+            Pipeline.Reconfigure(OstrakonConfiguration.ReadTargets(builder, section, out _));
+        }
+        catch (Exception ex)
+        {
+            SelfLog.Write("The reloaded configuration could not be applied; the targets in use are kept.", ex);
+        }
+    }
 
     private IOstrakonEnricher[] CreateEnrichers()
     {

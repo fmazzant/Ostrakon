@@ -71,7 +71,7 @@ covers the same scenarios with far less configuration:
 | Feature | Description |
 |---|---|
 | Zero configuration | `AddOstrakon()` alone writes JSON Lines files in `./logs`, next to the application, one a day, kept 7 days. See [Quick start](#quick-start) |
-| Configuration in `appsettings.json` | Each key of `Logging:Ostrakon` turns on a target, its value the one required parameter; code and configuration together. See [Configuration](#configuration) |
+| Configuration in `appsettings.json` | Each key of `Logging:Ostrakon` turns on a target, its value the one required parameter; code and configuration together; changes applied while the application runs. See [Configuration](#configuration) |
 | Standard levels | `Logging:LogLevel` as for every provider, `Logging:Ostrakon:LogLevel` for Ostrakon only, a `minLevel` per target. See [tutorial chapter 2](docs/tutorial/02-levels-and-filters.md) |
 | Structured entries | Message, template, arguments as typed properties, scopes, the whole exception, event ids, `[LoggerMessage]`. See [chapter 3](docs/tutorial/03-what-an-entry-carries.md) |
 | Log files | JSON Lines, indented JSON or plain text, a file a day, a new one at the size limit, old files deleted, a file per group of levels, readable while written. See [chapter 4](docs/tutorial/04-the-log-files.md) |
@@ -175,7 +175,8 @@ providers keep their settings; each key turns on a target, and its value is that
 
 `File` and `Console` accept `true`, or an object with their settings; `false` switches a target off. The key of a
 target package works without code: Ostrakon loads `Mafesoft.Logging.Ostrakon.{Key}` the first time it meets the key.
-A wrong key or value does not stop the application: it is ignored and reported in the self-log. Every option is in
+A wrong key or value does not stop the application: it is ignored and reported in the self-log. With `reloadOnChange`,
+the default of the .NET hosts, a change to the section turns targets on, off or changes them without a restart. Every option is in
 [Configuration](docs/configuration.md); the tutorial walks through it in [chapter 5](docs/tutorial/05-from-appsettings.md).
 
 ## How it works

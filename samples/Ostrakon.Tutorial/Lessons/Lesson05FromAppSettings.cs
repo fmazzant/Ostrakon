@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -6,7 +7,8 @@ namespace Mafesoft.Logging.Ostrakon.Tutorial.Lessons;
 
 /// <summary>
 /// Chapter 5: AddOstrakon() in a host, the targets from Logging:Ostrakon in appsettings.json, settings of the file
-/// target as an object, code and configuration together, mistakes reported in the self-log.
+/// target as an object, code and configuration together, mistakes reported in the self-log, a change of the section
+/// applied while the application runs.
 /// </summary>
 public sealed class Lesson05FromAppSettings : ILesson
 {
@@ -73,6 +75,43 @@ public sealed class Lesson05FromAppSettings : ILesson
         foreach (var line in folder.Lines(Path.Combine("fallback", "ostrakon-selflog-{today}.txt")))
         {
             output.WriteLine($"  {line[(line.IndexOf("[Ostrakon]", StringComparison.Ordinal) + 11)..]}");
+        }
+
+        // 5. While the application runs. The same kind of section in a file of its own; the lesson rewrites the file and
+        //    calls Reload(), which is what reloadOnChange does when the file changes, without waiting for the watcher.
+        var settings = Path.Combine(folder.Path, "reload.json");
+        var reloadLogs = Path.Combine(folder.Path, "reload").Replace('\\', '/');
+        string Settings(bool split) => $$"""
+            { "Logging": { "Ostrakon": { "File": { "Path": "{{reloadLogs}}", "FileName": "orders", "Formatter": "PlainText", "SplitByLevel": {{(split ? "true" : "false")}} } } } }
+            """;
+        await File.WriteAllTextAsync(settings, Settings(split: false), cancellationToken);
+        var configuration = new ConfigurationBuilder().AddJsonFile(settings, optional: false, reloadOnChange: false).Build();
+
+        await using (var logging = LessonLogging.Create(l =>
+        {
+            l.AddConfiguration(configuration.GetSection("Logging"));
+            l.AddOstrakon();
+            l.AddOstrakon(o => o.Configure(x => x.FallbackPath = folder.Fallback));
+        }))
+        {
+            var logger = logging.CreateLogger("Shop.Orders");
+            logger.LogInformation("Order {OrderId} created", 43);
+
+            await File.WriteAllTextAsync(settings, Settings(split: true), cancellationToken);
+            configuration.Reload();
+
+            logger.LogInformation("Order {OrderId} created", 44);
+            logger.LogError("Payment for order {OrderId} failed", 44);
+        }
+
+        output.WriteLine("reload/, SplitByLevel turned on while the application runs:");
+        foreach (var file in folder.Files("reload"))
+        {
+            output.WriteLine($"  {file}");
+            foreach (var line in folder.Lines(Path.Combine("reload", file)))
+            {
+                output.WriteLine($"    <time> {line[31..]}");
+            }
         }
     }
 }
