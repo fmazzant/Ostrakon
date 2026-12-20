@@ -60,6 +60,8 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Ostrakon\Ostrakon.csproj" />
+		<ProjectReference Include="..\..\src\Ostrakon.Maui\Ostrakon.Maui.csproj" />
+		<ProjectReference Include="..\..\src\Ostrakon.Http\Ostrakon.Http.csproj" />
 	</ItemGroup>
 
 </Project>

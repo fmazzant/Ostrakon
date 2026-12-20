@@ -40,6 +40,8 @@ builder.Logging.AddOstrakon(o => o
 o.UseMauiDefaults(m => { m.MaxBufferBytes = 1024 * 1024; m.RetryInterval = TimeSpan.FromMinutes(2); });
 ```
 
+[`samples/MauiSample`](../samples/MauiSample) does exactly this, and sends to the collection endpoint of [`samples/MinimalApi`](../samples/MinimalApi); without it running, the page shows the entries waiting in the buffer.
+
 The package targets `net10.0` and uses only the cross-platform API of MAUI (`FileSystem`, `DeviceInfo`, `AppInfo`, the events of `Window`): the app brings the Android and iOS implementation with its own MAUI packages.
 
 ## Rules for client apps
