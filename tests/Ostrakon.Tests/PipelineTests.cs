@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Ostrakon.Tests.Helpers;
 
@@ -177,6 +178,59 @@ public class PipelineTests
         Assert.NotNull(resolved);
         Assert.Equal(["Only entry"], target.Entries.Select(e => e.Message));
         Assert.Empty(temp.Files("*", "fallback"));
+    }
+
+    [Fact]
+    public async Task WrapTargets_wraps_the_targets_of_code_and_configuration_in_the_order_given()
+    {
+        using var temp = new TempDirectory();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Logging:Ostrakon:Console"] = "true" })
+            .Build();
+        var inner = new CollectingTarget();
+        var wrapped = new List<string>();
+        var services = new ServiceCollection().AddLogging(b =>
+        {
+            b.SetMinimumLevel(LogLevel.Trace);
+            b.AddConfiguration(configuration.GetSection("Logging"));
+            b.AddOstrakon(o => o
+                .To(inner)
+                .WrapTargets((target, _) => { wrapped.Add("first " + target.GetType().Name); return target; })
+                .WrapTargets((target, _) => { wrapped.Add("second " + target.GetType().Name); return target is CollectingTarget ? new RenamingTarget(target) : target; }));
+            b.AddOstrakon();
+            b.AddOstrakon(o => TestLogging.UseTestDefaults(o, temp));
+        });
+
+        await using (var provider = services.BuildServiceProvider())
+        {
+            provider.GetRequiredService<ILogger<PipelineTests>>().LogInformation("Wrapped");
+        }
+
+        Assert.Equal(["first CollectingTarget", "second CollectingTarget", "first ConsoleTarget", "second ConsoleTarget"], wrapped);
+        Assert.Equal("Wrapped (renamed)", Assert.Single(inner.Entries).Message);
+    }
+
+    [Fact]
+    public async Task A_wrapper_that_returns_null_leaves_the_target_out_and_says_so()
+    {
+        using var temp = new TempDirectory();
+        var inner = new CollectingTarget();
+
+        await using (var logging = TestLogging.Create(temp, o => o.To(inner).WrapTargets((_, _) => null!)))
+        {
+            logging.CreateLogger().LogInformation("Lost");
+            await logging.FlushAsync();
+        }
+
+        Assert.Empty(inner.Entries);
+        Assert.Contains("A target wrapper returned null.", File.ReadAllText(Assert.Single(Directory.GetFiles(temp.Fallback, "ostrakon-selflog-*.txt"))));
+    }
+
+    /// <summary>A wrapper: writes the batch to the target it wraps with the messages changed.</summary>
+    private sealed class RenamingTarget(IOstrakonTarget inner) : IOstrakonTarget
+    {
+        public ValueTask WriteAsync(IReadOnlyList<LogEntry> batch, CancellationToken ct)
+            => inner.WriteAsync(batch.Select(e => e with { Message = e.Message + " (renamed)" }).ToArray(), ct);
     }
 
     private sealed class ListTarget(List<string> sink) : IOstrakonTarget

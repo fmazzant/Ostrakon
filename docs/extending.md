@@ -109,6 +109,16 @@ public interface IOstrakonFormatter
 o.ToFile(f => f.Formatter = OstrakonFormatters.PlainText);
 ```
 
+## Wrappers: change how every target writes
+
+`WrapTargets` receives each target when it is created, those of the code and those of `Logging:Ostrakon`, and returns the target Ostrakon uses: a new one that writes to it, or the same one. `UseMauiDefaults()` of the MAUI package uses it to put an offline buffer in front of the remote targets.
+
+```csharp
+o.WrapTargets((target, services) => target is FileTarget ? target : new SamplingTarget(target));
+```
+
+The wrapper is the target Ostrakon sees: its type name is the one of the fallback file and of the self-log, it gets the retries and the circuit breaker, and it must initialize, flush and dispose the target it wraps. Wrappers run in the order they were added.
+
 ## Publishing a target package
 
 Conventions for a third-party target, so it feels like an official one:

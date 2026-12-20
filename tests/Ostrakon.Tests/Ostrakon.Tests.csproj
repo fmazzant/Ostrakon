@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Ostrakon\Ostrakon.csproj" />
     <ProjectReference Include="..\..\src\Ostrakon.OpenTelemetry\Ostrakon.OpenTelemetry.csproj" />
     <ProjectReference Include="..\..\src\Ostrakon.Http\Ostrakon.Http.csproj" />
+    <ProjectReference Include="..\..\src\Ostrakon.Maui\Ostrakon.Maui.csproj" />
   </ItemGroup>
 
   <ItemGroup>

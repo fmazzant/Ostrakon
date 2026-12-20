@@ -9,6 +9,7 @@ The core package has no dependencies beyond `Microsoft.Extensions.*`. Each remot
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | `./logs/{app}-{yyyyMMdd}.jsonl`, rolled daily or at 10 MB, kept 7 days | none | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` | `OpenTelemetry` | OTLP export (gRPC or HTTP/protobuf) with TraceId/SpanId correlation; `OTEL_EXPORTER_OTLP_*` variables, so .NET Aspire works out of the box | OpenTelemetry.Exporter.OpenTelemetryProtocol | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.Http` | `ToHttp(url)` | `Http` | One `POST` per batch, a gzip-compressed JSON array of entries; optional headers (API key, token) | none (`HttpClient`) | 1.1.0 |
+| `Mafesoft.Logging.Ostrakon.Maui` | `UseMauiDefaults()` | | Not a target: the app data folder, an offline buffer for the remote targets, a flush when the app goes to the background, the device properties. See [.NET MAUI](maui.md) | Microsoft.Maui.Controls.Core, Microsoft.Maui.Essentials | 1.1.0 |
 
 ## OpenTelemetry
 
