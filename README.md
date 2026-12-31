@@ -50,7 +50,7 @@ covers the same scenarios with far less configuration:
 
 - **A provider of the standard logging.** Application code keeps using `ILogger<T>` and never depends on Ostrakon.
 - **Conventions over configuration.** Every target works with its defaults; you only supply what is essential, such
-  as a connection string.
+  as an endpoint.
 - **No duplicated configuration.** Log levels come from the standard `Logging:LogLevel` section, and targets from
   `Logging:Ostrakon` next to it. Ostrakon has no filtering system of its own.
 - **One main extension point.** Writing a new target means implementing one method.
@@ -87,10 +87,11 @@ covers the same scenarios with far less configuration:
 ## Packages
 
 The core package has no dependencies beyond `Microsoft.Extensions.*`. Each remote target is a separate package, so you
-only download what you use. All the packages target `net10.0` and share the same version.
+only download what you use. All the packages target `net10.0` and share the same version, shown by the NuGet badges;
+"Since" is the version that introduced each package.
 
 <!-- markdownlint-disable MD013 -->
-| Package | Method | Config key | NuGet | Version |
+| Package | Method | Config key | NuGet | Since |
 |---|---|---|---|---|
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon) | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` | `OpenTelemetry` | [![NuGet](https://img.shields.io/nuget/v/Mafesoft.Logging.Ostrakon.OpenTelemetry?style=flat-square&label=nuget)](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.OpenTelemetry) | 1.0.0 |
@@ -276,8 +277,8 @@ dotnet run --project samples/Ostrakon.Tutorial -- all   # run the tutorial lesso
 
 | Folder | Content |
 |---|---|
-| `src` | `Ostrakon` (the core, with the file and console targets), `Ostrakon.OpenTelemetry`, `Ostrakon.Http`, `Ostrakon.Maui`, and the projects of the next targets, empty placeholders until their version |
-| `tests` | `Ostrakon.Tests`, the unit tests; `Ostrakon.Tutorial.Tests`, the output of every lesson checked against its chapter; `Ostrakon.IntegrationTests`, the remote targets against emulators and containers |
+| `src` | `Ostrakon` (the core, with the file and console targets), `Ostrakon.OpenTelemetry`, `Ostrakon.Http`, `Ostrakon.Maui`, and the projects of targets not released yet, empty placeholders that are not packed |
+| `tests` | `Ostrakon.Tests`, the unit tests; `Ostrakon.Tutorial.Tests`, the output of every lesson checked against its chapter; `Ostrakon.IntegrationTests`, an empty project with no tests yet, only built by CI |
 | `samples` | `Ostrakon.Tutorial`, the lessons of the tutorial; [`MinimalApi`](samples/MinimalApi), `AddOstrakon()` in one line and a collection endpoint for `ToHttp`; [`CustomTarget`](samples/CustomTarget), a webhook target; [`MauiSample`](samples/MauiSample), a .NET MAUI app for Android and iOS with `UseMauiDefaults()` and `ToHttp` |
 | `docs` | The tutorial, the design document and the reference pages |
 

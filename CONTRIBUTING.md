@@ -23,8 +23,7 @@ dotnet pack -c Release -o ./artifacts Ostrakon.slnx
 first `text` block after the heading "Run it" of its chapter in [docs/tutorial](docs/tutorial/README.md): a change that
 alters what a lesson prints must update its chapter in the same pull request.
 
-`tests/Ostrakon.IntegrationTests` checks the remote targets against Azurite, the Cosmos emulator and Testcontainers:
-it needs those services, so CI only builds it.
+`tests/Ostrakon.IntegrationTests` has no tests yet: CI only builds it.
 
 The common build settings are in `Directory.Build.props` (all the projects, the `<Version>` included) and
 `src/Directory.Build.props` (the packages: the short project names mapped to `Mafesoft.Logging.*`, AOT compatibility,

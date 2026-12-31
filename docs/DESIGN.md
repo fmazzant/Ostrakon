@@ -10,7 +10,7 @@ The main decisions:
 
 - **A provider of the standard logging, not a logger of its own.** Application code logs with `ILogger<T>` and never depends on Ostrakon.
 - **No duplicated configuration.** Levels come from the standard `Logging:LogLevel`; targets from `Logging:Ostrakon`, next to it. Ostrakon has no filtering system of its own.
-- **Conventions over configuration.** Every target works with its defaults and has one required parameter, such as a connection string.
+- **Conventions over configuration.** Every target works with its defaults and has one required parameter, such as an endpoint.
 - **One main extension point.** A new target is one method, `WriteAsync(batch)`; batches, retries, circuit breaker and fallback come with it.
 - **Never slow the application down.** Only building the entry runs on the thread that logs; targets write in the background, isolated from each other.
 
@@ -79,7 +79,7 @@ public sealed record LogEntry(
 - **Properties keep their type.** A number stays a number, so a target that stores types (JSON, a `jsonb` column, OTLP attributes) can query it as one.
 - **The closest to the call wins.** Scopes are applied from the outermost to the innermost, then the message arguments, then the enrichers with `Add`, which never replaces. A text scope (not a list of pairs) is kept in the property `Scope`.
 - **The exception is text.** A target on another machine cannot use a .NET object, and the stack trace is what a person needs.
-- **Trace context is a field, not a property**, because every target that knows traces (OTLP, the database columns) stores it apart.
+- **Trace context is a field, not a property**, because every target that knows traces (OTLP, the JSON of the files and of the HTTP target) stores it apart.
 
 Built-in enrichers, after the user's ones:
 
@@ -161,7 +161,7 @@ A third-party target package follows the conventions of the official ones: its o
 
 ## Targets
 
-| Package | Method | Config key | Version |
+| Package | Method | Config key | Since |
 |---|---|---|---|
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` | `OpenTelemetry` | 1.0.0 |
@@ -187,7 +187,7 @@ MAUI apps log through the same MEL, but on scattered devices that are often offl
 | Folder | Content |
 |---|---|
 | `src` | `Ostrakon`, the core with the file and console targets; one project per target package (placeholders until they are released) |
-| `tests` | `Ostrakon.Tests`, the unit tests of the pipeline and the targets; `Ostrakon.Tutorial.Tests`, the output of every lesson checked against its chapter; `Ostrakon.IntegrationTests`, the remote targets against emulators and containers |
+| `tests` | `Ostrakon.Tests`, the unit tests of the pipeline and the targets; `Ostrakon.Tutorial.Tests`, the output of every lesson checked against its chapter; `Ostrakon.IntegrationTests`, an empty project with no tests yet, only built by CI |
 | `samples` | `Ostrakon.Tutorial`, the lessons of the [tutorial](tutorial/README.md); `MinimalApi`, `CustomTarget`, `MauiSample` |
 | `docs` | This document, the [tutorial](tutorial/README.md) and the reference pages |
 

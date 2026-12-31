@@ -2,7 +2,7 @@
 
 [Tutorial](README.md) · Lesson code: [`Lesson05FromAppSettings.cs`](../../samples/Ostrakon.Tutorial/Lessons/Lesson05FromAppSettings.cs)
 
-Where the logs go changes from one environment to another: files on a developer's PC, OpenTelemetry in production, a database on a customer's server. That decision belongs in the configuration, not in the code. With `AddOstrakon()` without arguments, Ostrakon reads its targets from **`Logging:Ostrakon`**, the same place where the built-in providers keep their settings (`Logging:Console`, `Logging:EventLog`).
+Where the logs go changes from one environment to another: files on a developer's PC, OpenTelemetry in production, an endpoint on a customer's server. That decision belongs in the configuration, not in the code. With `AddOstrakon()` without arguments, Ostrakon reads its targets from **`Logging:Ostrakon`**, the same place where the built-in providers keep their settings (`Logging:Console`, `Logging:EventLog`).
 
 ```csharp
 builder.Logging.AddOstrakon();

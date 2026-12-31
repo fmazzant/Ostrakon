@@ -90,6 +90,6 @@ The JSON Lines formatter writes `traceId` and `spanId` on every entry that has t
 - Every entry carries `TraceId` and `SpanId` from `Activity.Current`, with no configuration.
 - The trace id is the same for every entry of a request, the span id tells its step.
 - Without an activity the fields are empty.
-- File, OpenTelemetry and database targets keep them, so logs and traces are found together.
+- The file, OpenTelemetry and HTTP targets keep them, so logs and traces are found together.
 
 Next: [11. OpenTelemetry and .NET Aspire](11-opentelemetry-and-aspire.md)
