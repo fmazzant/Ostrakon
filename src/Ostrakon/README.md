@@ -47,7 +47,10 @@ Or in `appsettings.json`, where each key turns on a target:
 ```
 
 To export the logs over OTLP, to an OpenTelemetry Collector or the .NET Aspire dashboard, add
-[Mafesoft.Logging.Ostrakon.OpenTelemetry](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.OpenTelemetry).
+[Mafesoft.Logging.Ostrakon.OpenTelemetry](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.OpenTelemetry);
+to POST them to an endpoint of your own,
+[Mafesoft.Logging.Ostrakon.Http](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.Http); in a .NET MAUI app,
+[Mafesoft.Logging.Ostrakon.Maui](https://www.nuget.org/packages/Mafesoft.Logging.Ostrakon.Maui).
 
 ## Links
 

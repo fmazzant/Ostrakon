@@ -4,7 +4,7 @@ Reference · [Design document](DESIGN.md#targets) · Tutorial: [the log files](t
 
 The core package has no dependencies beyond `Microsoft.Extensions.*`. Each remote target is a separate package, so you only download what you use. Every target has one required parameter; everything else has a default.
 
-| Package | Method | Config key | Defaults | Dependency | Version |
+| Package | Method | Config key | Defaults | Dependency | Since |
 |---|---|---|---|---|---|
 | `Mafesoft.Logging.Ostrakon` | `ToFile()`, `ToConsole()` | `File`, `Console` | `./logs/{app}-{yyyyMMdd}.jsonl`, rolled daily or at 10 MB, kept 7 days | none | 1.0.0 |
 | `Mafesoft.Logging.Ostrakon.OpenTelemetry` | `ToOpenTelemetry(endpoint)`, `ToOpenTelemetry()` | `OpenTelemetry` | OTLP export (gRPC or HTTP/protobuf) with TraceId/SpanId correlation; `OTEL_EXPORTER_OTLP_*` variables, so .NET Aspire works out of the box | OpenTelemetry.Exporter.OpenTelemetryProtocol | 1.0.0 |

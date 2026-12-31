@@ -4,7 +4,7 @@
 
 .NET already has a logging system, `Microsoft.Extensions.Logging` (MEL): `ILogger<T>` in the code, **providers** that decide where the entries go, and the `Logging` section of `appsettings.json` for the levels. ASP.NET Core, the Generic Host, Entity Framework and `HttpClient` all log through it.
 
-Ostrakon does not replace it. It is **one more provider**: the application keeps logging with `ILogger`, and Ostrakon writes what it receives to files, the console, OpenTelemetry and, with the next packages, databases and HTTP endpoints. Nothing in the application's code knows it is there.
+Ostrakon does not replace it. It is **one more provider**: the application keeps logging with `ILogger`, and Ostrakon writes what it receives to files, the console, OpenTelemetry and HTTP endpoints. Nothing in the application's code knows it is there.
 
 ## One line
 

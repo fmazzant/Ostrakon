@@ -4,7 +4,7 @@
 
 | Version | Supported |
 | ------- | --------- |
-| 1.0.x (`Mafesoft.Logging.Ostrakon*`) | :white_check_mark: |
+| 1.1.x (`Mafesoft.Logging.Ostrakon*`) | :white_check_mark: |
 
 ## Reporting a Vulnerability
 
