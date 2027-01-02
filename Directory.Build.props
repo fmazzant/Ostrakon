@@ -15,4 +15,13 @@
     <!-- Keep the informational version equal to <Version>, without the "+commit" suffix the SDK appends. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
+  <!--
+    One version of .NET MAUI for the library and the sample app, which references the library (ProjectReference):
+    with different versions the sample mixes the MAUI packages of both. It is also the lowest MAUI version the
+    package asks of the apps. Dependabot cannot restore the MAUI projects (no workloads on its runner): with the
+    version here it updates both, or neither.
+  -->
+  <PropertyGroup>
+    <MauiControlsVersion>10.0.130</MauiControlsVersion>
+  </PropertyGroup>
 </Project>
